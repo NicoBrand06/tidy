@@ -2,7 +2,7 @@
 
 **A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
 
-> Status: early development. `tidy plan` and `tidy run` work today; `tidy undo` is next.
+> Status: early development. `tidy plan`, `tidy run` and `tidy undo` work today; duplicate detection is next.
 
 ## The problem
 
@@ -47,6 +47,12 @@ python3 -m tidy run                 # shows the plan, then asks "Move N files? (
 ```
 
 `run` never overwrites (it skips and tells you) and logs every move to `.tidy/logs/` inside the folder.
+
+Changed your mind? Put everything back:
+
+```bash
+python3 -m tidy undo                # reverses the last run; run it again to step back further
+```
 
 Tidy uses `rules.yaml` if you have one, otherwise [example-rules.yaml](example-rules.yaml). `plan` only prints a preview; it never moves or deletes anything.
 

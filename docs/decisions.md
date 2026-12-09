@@ -45,3 +45,11 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 ## 2026-12-09: Destinations must stay inside the folder
 **Decision:** Rules can't send files to `../` or an absolute path like `/Users/...`.
 **Why:** A typo in a rules file should never scatter files around the computer.
+
+## 2026-12-09: Undo works like a stack and keeps the log
+**Decision:** `tidy undo` reverses the newest run that hasn't been undone; running it again steps back one more run. The log is never removed; undo adds an `undone` section recording what it restored and skipped.
+**Why:** It behaves like Undo in any app, so there's nothing new to learn. Keeping the log means there's always a full history of what happened.
+
+## 2026-12-09: Undo leaves created folders in place
+**Decision:** After undo, the folders `run` created (like `School/`) stay, even if empty.
+**Why:** Tidy never deletes anything, folders included. Empty folders are harmless and easy to remove by hand.

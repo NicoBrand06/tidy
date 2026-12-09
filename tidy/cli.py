@@ -1,4 +1,4 @@
-"""The command line: `python3 -m tidy plan|run <folder> [--rules FILE]`."""
+"""The command line: `python3 -m tidy plan|run|undo <folder>`."""
 
 import argparse
 import sys
@@ -7,6 +7,7 @@ from pathlib import Path
 from tidy.mover import run_plan
 from tidy.planner import Plan, build_plan
 from tidy.rules import RulesError, find_rules_file, load_rules
+from tidy.undo import UndoError, find_last_run, read_log, undo_run
 
 
 def plural(count: int, word: str) -> str:
@@ -44,6 +45,38 @@ def format_result(result) -> str:
     return "\n".join(lines)
 
 
+def confirm(ask, question: str) -> bool:
+    """Ask a y/n question. Only 'y' or 'yes' counts as yes."""
+    return ask(question).strip().lower() in ("y", "yes")
+
+
+def undo_command(folder: Path, yes: bool, ask) -> int:
+    """Handle `tidy undo`: reverse the newest run that hasn't been undone."""
+    try:
+        log_path = find_last_run(folder)
+        if log_path is None:
+            print(f"Nothing to undo in {folder}.")
+            return 0
+        count = len(read_log(log_path).get("moved", []))
+    except UndoError as error:
+        print(f"tidy: {error}", file=sys.stderr)
+        return 2
+
+    print(f"Last run: {log_path.stem} moved {plural(count, 'file')} in {folder}")
+    if not yes and not confirm(ask, f"Put {plural(count, 'file')} back? (y/n) "):
+        print("Cancelled. Nothing was moved.")
+        return 1
+
+    result = undo_run(folder, log_path)
+    print(f"\nPut back {plural(len(result.restored), 'file')}.")
+    if result.skipped:
+        print(f"Skipped {plural(len(result.skipped), 'file')} (nothing was overwritten):")
+        for item in result.skipped:
+            print(f"    {item['file']}: {item['reason']}")
+    print("Folders Tidy created are left in place; it never deletes anything.")
+    return 0
+
+
 def main(argv=None, ask=input) -> int:
     parser = argparse.ArgumentParser(prog="tidy", description="Organize messy folders with rules.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -55,12 +88,19 @@ def main(argv=None, ask=input) -> int:
                          help="folder to organize (default: ~/Downloads)")
         cmd.add_argument("--rules", help="rules file (default: rules.yaml, else example-rules.yaml)")
     run_cmd.add_argument("--yes", action="store_true", help="don't ask for confirmation")
+    undo_cmd = commands.add_parser("undo", help="put back the files from the last run (asks first)")
+    undo_cmd.add_argument("folder", nargs="?", default="~/Downloads",
+                          help="folder to undo in (default: ~/Downloads)")
+    undo_cmd.add_argument("--yes", action="store_true", help="don't ask for confirmation")
 
     args = parser.parse_args(argv)
 
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir():
         parser.error(f"not a folder: {folder}")
+
+    if args.command == "undo":
+        return undo_command(folder, args.yes, ask)
 
     try:
         rules_path = find_rules_file(args.rules, Path.cwd())
@@ -82,11 +122,9 @@ def main(argv=None, ask=input) -> int:
     total = sum(len(files) for files in plan.values())
     if total == 0:
         return 0
-    if not args.yes:
-        answer = ask(f"\nMove {plural(total, 'file')}? (y/n) ")
-        if answer.strip().lower() not in ("y", "yes"):
-            print("Cancelled. Nothing was moved.")
-            return 1
+    if not args.yes and not confirm(ask, f"\nMove {plural(total, 'file')}? (y/n) "):
+        print("Cancelled. Nothing was moved.")
+        return 1
 
     print()
     print(format_result(run_plan(folder, plan)))
