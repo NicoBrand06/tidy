@@ -1,0 +1,31 @@
+# Decisions log
+
+Short records of the choices behind Tidy, so the reasoning stays visible. Newest at the bottom.
+
+## 2026-12-08: Never delete files
+**Decision:** Tidy never deletes. "Cleanup" means moving files into a `_to_delete/` folder that the user empties themselves.
+**Why:** Fear of losing something is the main reason people avoid cleaning up. A tool that can't delete removes that fear and makes every action reversible.
+
+## 2026-12-08: Dry run comes first
+**Decision:** The first working version only previews. Moving files will require an explicit flag.
+**Why:** Users build trust by seeing the plan before anything changes. It also lets us test the sorting logic with zero risk.
+
+## 2026-12-08: Rules file instead of fixed categories (supersedes "sort by file type")
+**Decision:** v1 reads a YAML rules file that maps file-name patterns to folders; first match wins, and unmatched files go to `Misc/`. The first preview script sorted by file type only, to prove the basic loop.
+**Why:** File type alone can't tell a lecture PDF from a resume PDF. Name-based rules match how people actually think about their files (by class, job search, project).
+
+## 2026-12-08: Standard library first; PyYAML allowed
+**Decision:** Standard library for everything except reading the rules file, which may use PyYAML.
+**Why:** Fewer installs means an easier start. YAML is far friendlier to hand-edit than JSON, which earns PyYAML its place.
+
+## 2026-12-08: Top level only, skip hidden files and folders
+**Decision:** Tidy looks only at files directly in the chosen folder. It skips subfolders and hidden files like `.DS_Store`.
+**Why:** Subfolders are usually already organized by the user, and hidden files belong to the system. Keeps v1 predictable.
+
+## 2026-12-09: Duplicates are flagged, never deleted
+**Decision:** Tidy detects duplicates by file contents (hash). The cleanest-named copy stays; extra copies move to `_to_delete/duplicates/` for the user to review.
+**Why:** Same "never delete" promise. The user decides, Tidy just points them out.
+
+## 2026-12-09: Personal rules stay off GitHub
+**Decision:** The repo ships a generic `example-rules.yaml`. Personal rules (`rules.yaml`, `starting-rules.yaml`) and the original prototype are git-ignored.
+**Why:** They contain real file names. The example gives the same effect for anyone trying Tidy.

@@ -1,0 +1,20 @@
+# Example rules for Tidy. Copy this to rules.yaml and edit it for your own files.
+# Rules are checked top to bottom; the first match wins.
+# `match` is a case-insensitive regular expression tested against the file name.
+rules:
+  - match: '\.(dmg|pkg)$'          # old installers: review, then empty yourself
+    dest: _to_delete/installers
+  - match: '(syllabus|lecture|homework|lab \d)'
+    dest: School
+  - match: '(resume|cover.?letter)'
+    dest: Career/Resumes
+  - match: '(invoice|receipt|statement)'
+    dest: Personal/Finance
+  - match: '\.(png|jpe?g|heic|gif)$'
+    dest: Images
+  - match: '\.(pdf|docx?|txt|pages)$'
+    dest: Documents
+  - match: '\.(zip|rar|7z)$'
+    dest: Archives
+fallback: Misc                     # where files that match no rule go
+skip: ['.DS_Store', '.localized', '*.app']

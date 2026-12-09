@@ -1,0 +1,23 @@
+# Roadmap
+
+Each step ships something that runs and is tested before the next one starts. Tests always use a generated fake folder, never a real Downloads folder.
+
+## v1 (MVP): rules-based, safe, undoable
+
+| Step | What it does | Status |
+|---|---|---|
+| 0 | Dry-run preview by file type (`tidy.py`), to prove the basic loop | Done |
+| 1 | Load rules from YAML; `tidy plan <folder>` previews by destination | Next |
+| 2 | `tidy run <folder>`: move files, never overwrite, skip and report clashes | Planned |
+| 3 | JSON move log for every run; `tidy undo` reverses the last run | Planned |
+| 4 | Duplicate detection by file hash; extra copies flagged to `_to_delete/duplicates/` | Planned |
+| 5 | Polish: clear errors, README demo, example rules | Planned |
+
+**v1 is done when** a user can plan, run, and undo a sort of their Downloads folder, about 20 or fewer loose files remain, and no file is ever lost.
+
+## Later (v2+)
+
+- Watch mode that files new downloads automatically
+- Scheduled runs
+- Stats about what was organized
+- Simple GUI
