@@ -46,6 +46,13 @@ class RuleSet:
         return self.fallback
 
 
+def check_dest(dest: str, where: str) -> None:
+    """Destinations must stay inside the folder being tidied: no '/Users/...' or '../'."""
+    path = Path(dest)
+    if not dest.strip() or path.is_absolute() or ".." in path.parts:
+        raise RulesError(f"{where} has destination {dest!r}; it must be a folder inside the one being tidied")
+
+
 def load_rules(path: Path) -> RuleSet:
     """Read a rules file and check it, so mistakes show up as clear messages."""
     try:
@@ -66,11 +73,15 @@ def load_rules(path: Path) -> RuleSet:
             pattern = re.compile(str(entry["match"]), re.IGNORECASE)
         except re.error as error:
             raise RulesError(f"rule {number} has a bad pattern {entry['match']!r}: {error}")
-        rules.append(Rule(pattern=pattern, dest=str(entry["dest"])))
+        dest = str(entry["dest"])
+        check_dest(dest, f"rule {number}")
+        rules.append(Rule(pattern=pattern, dest=dest))
 
+    fallback = str(data.get("fallback", "Misc"))
+    check_dest(fallback, "fallback")
     return RuleSet(
         rules=rules,
-        fallback=str(data.get("fallback", "Misc")),
+        fallback=fallback,
         skip=[str(item) for item in data.get("skip", [])],
     )
 

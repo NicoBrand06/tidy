@@ -8,8 +8,8 @@ Each step ships something that runs and is tested before the next one starts. Te
 |---|---|---|
 | 0 | Dry-run preview by file type (`tidy.py`), to prove the basic loop | Done |
 | 1 | Load rules from YAML; `tidy plan <folder>` previews by destination | Done |
-| 2 | `tidy run <folder>`: move files, never overwrite, skip and report clashes | Next |
-| 3 | JSON move log for every run; `tidy undo` reverses the last run | Planned |
+| 2 | `tidy run <folder>`: move files, never overwrite, skip and report clashes | Done |
+| 3 | JSON move log for every run (done in step 2); `tidy undo` reverses the last run | Next |
 | 4 | Duplicate detection by file hash; extra copies flagged to `_to_delete/duplicates/` | Planned |
 | 5 | Polish: clear errors, README demo, example rules | Planned |
 

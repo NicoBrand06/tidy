@@ -37,3 +37,11 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 ## 2026-12-09: Planning is read-only and tested on fake folders
 **Decision:** `plan` only reads the folder. Tests build a fake Downloads in a temp directory and check the folder is unchanged afterward.
 **Why:** The preview is the user's safety check, so it must be impossible for it to change anything. Testing on real files would risk the very thing Tidy promises to protect.
+
+## 2026-12-09: `run` asks before moving, and logs from day one
+**Decision:** `tidy run` shows the plan and asks "Move N files? (y/n)"; `--yes` skips the question. The JSON log ships with `run` (not later with undo) and is saved after every single move, in a hidden `.tidy/logs/` folder inside the tidied folder.
+**Why:** One last look prevents surprises. Logging every move is a hard rule, and saving after each move means even a crash leaves an accurate record for undo.
+
+## 2026-12-09: Destinations must stay inside the folder
+**Decision:** Rules can't send files to `../` or an absolute path like `/Users/...`.
+**Why:** A typo in a rules file should never scatter files around the computer.
