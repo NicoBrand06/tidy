@@ -61,3 +61,11 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 ## 2026-12-09: Files that vanish between plan and run are skipped
 **Decision:** If a planned file is gone when `run` reaches it, it's skipped and reported instead of crashing.
 **Why:** Found while testing the duplicate failsafes. Users can move files while Tidy is waiting at the y/n question.
+
+## 2026-12-09: Errors explain the fix, not just the problem
+**Decision:** Common failures (missing folder, macOS privacy block, PyYAML not installed, no rules file, Ctrl+C) each print a plain-English message with the next step, instead of a Python traceback.
+**Why:** The target user isn't a developer. A traceback reads as "it broke"; a message with the fix keeps their trust.
+
+## 2026-12-09: A demo folder instead of trying it on real files
+**Decision:** `demo/make_demo_folder.py` creates a realistic messy folder, and refuses any folder that already has files.
+**Why:** People (and interviewers) can see every feature in two minutes with zero risk to their own files.

@@ -15,7 +15,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-import yaml
+try:
+    import yaml
+except ImportError:  # handled with a friendly message in load_rules()
+    yaml = None
 
 
 class RulesError(Exception):
@@ -53,32 +56,41 @@ def check_dest(dest: str, where: str) -> None:
         raise RulesError(f"{where} has destination {dest!r}; it must be a folder inside the one being tidied")
 
 
-def load_rules(path: Path) -> RuleSet:
+def load_rules(path) -> RuleSet:
     """Read a rules file and check it, so mistakes show up as clear messages."""
+    if yaml is None:
+        raise RulesError(
+            "PyYAML isn't installed in this Terminal window.\n"
+            "Turn on Tidy's Python space with: source .venv/bin/activate\n"
+            "(first time? run: pip install -r requirements.txt)"
+        )
     try:
-        data = yaml.safe_load(Path(path).read_text())
+        path = Path(path)
+        data = yaml.safe_load(path.read_text())
     except FileNotFoundError:
         raise RulesError(f"rules file not found: {path}")
     except yaml.YAMLError as error:
         raise RulesError(f"{path} is not valid YAML: {error}")
 
+    if data is None:
+        raise RulesError(f"{path} is empty; start from example-rules.yaml")
     if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
         raise RulesError(f"{path} needs a 'rules:' list at the top")
 
     rules = []
     for number, entry in enumerate(data["rules"], start=1):
         if not isinstance(entry, dict) or "match" not in entry or "dest" not in entry:
-            raise RulesError(f"rule {number} needs both 'match' and 'dest'")
+            raise RulesError(f"{path.name}: rule {number} needs both 'match' and 'dest'")
         try:
             pattern = re.compile(str(entry["match"]), re.IGNORECASE)
         except re.error as error:
-            raise RulesError(f"rule {number} has a bad pattern {entry['match']!r}: {error}")
+            raise RulesError(f"{path.name}: rule {number} has a bad pattern {entry['match']!r}: {error}")
         dest = str(entry["dest"])
-        check_dest(dest, f"rule {number}")
+        check_dest(dest, f"{path.name}: rule {number}")
         rules.append(Rule(pattern=pattern, dest=dest))
 
     fallback = str(data.get("fallback", "Misc"))
-    check_dest(fallback, "fallback")
+    check_dest(fallback, f"{path.name}: fallback")
     return RuleSet(
         rules=rules,
         fallback=fallback,
@@ -94,4 +106,7 @@ def find_rules_file(given: Optional[str], cwd: Path) -> Path:
         candidate = cwd / name
         if candidate.exists():
             return candidate
-    raise RulesError("no rules file found: create rules.yaml or pass --rules FILE")
+    raise RulesError(
+        f"no rules file found in {cwd}.\n"
+        "Run Tidy from its project folder (cd ~/Documents/GitHub/tidy), or pass --rules FILE."
+    )

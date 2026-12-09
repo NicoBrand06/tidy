@@ -53,8 +53,12 @@ def format_result(result) -> str:
 
 
 def confirm(ask, question: str) -> bool:
-    """Ask a y/n question. Only 'y' or 'yes' counts as yes."""
-    return ask(question).strip().lower() in ("y", "yes")
+    """Ask a y/n question. Only 'y' or 'yes' counts as yes; Ctrl+C or Ctrl+D counts as no."""
+    try:
+        return ask(question).strip().lower() in ("y", "yes")
+    except (KeyboardInterrupt, EOFError):
+        print()
+        return False
 
 
 def undo_command(folder: Path, yes: bool, ask) -> int:
@@ -85,6 +89,27 @@ def undo_command(folder: Path, yes: bool, ask) -> int:
 
 
 def main(argv=None, ask=input) -> int:
+    """Run Tidy, turning common problems into plain-English messages."""
+    try:
+        return _main(argv, ask)
+    except PermissionError as error:
+        print(
+            f"tidy: macOS didn't allow access to {error.filename}.\n"
+            "Open System Settings > Privacy & Security > Files and Folders,\n"
+            "find Terminal, and turn on the folder you want to tidy. Then try again.",
+            file=sys.stderr,
+        )
+        return 2
+    except KeyboardInterrupt:
+        print(
+            "\nStopped. Every file moved so far is in the log, "
+            "so `python3 -m tidy undo` can put it back.",
+            file=sys.stderr,
+        )
+        return 130
+
+
+def _main(argv, ask) -> int:
     parser = argparse.ArgumentParser(prog="tidy", description="Organize messy folders with rules.")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -104,7 +129,13 @@ def main(argv=None, ask=input) -> int:
 
     folder = Path(args.folder).expanduser().resolve()
     if not folder.is_dir():
-        parser.error(f"not a folder: {folder}")
+        print(
+            f"tidy: can't find the folder {folder}\n"
+            "Check the spelling. Tip: type the command, then drag the folder from Finder "
+            "into Terminal to paste its exact path.",
+            file=sys.stderr,
+        )
+        return 2
 
     if args.command == "undo":
         return undo_command(folder, args.yes, ask)
