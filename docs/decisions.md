@@ -29,3 +29,11 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 ## 2026-12-09: Personal rules stay off GitHub
 **Decision:** The repo ships a generic `example-rules.yaml`. Personal rules (`rules.yaml`, `starting-rules.yaml`) and the original prototype are git-ignored.
 **Why:** They contain real file names. The example gives the same effect for anyone trying Tidy.
+
+## 2026-12-09: Split the code into a small package
+**Decision:** `tidy/` holds `rules.py` (read and check rules), `planner.py` (decide where files go) and `cli.py` (the command line). Run it with `python3 -m tidy`.
+**Why:** Each file has one job, so each can be tested on its own, and `run` and `undo` can reuse the same planner. Making `tidy` an installed command is saved for polish.
+
+## 2026-12-09: Planning is read-only and tested on fake folders
+**Decision:** `plan` only reads the folder. Tests build a fake Downloads in a temp directory and check the folder is unchanged afterward.
+**Why:** The preview is the user's safety check, so it must be impossible for it to change anything. Testing on real files would risk the very thing Tidy promises to protect.

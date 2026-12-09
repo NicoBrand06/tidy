@@ -2,7 +2,7 @@
 
 **A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
 
-> Status: early development. A first dry-run preview works today; the rules-based `tidy plan` is next.
+> Status: early development. `tidy plan` (preview with your rules) works today; `tidy run` is next.
 
 ## The problem
 
@@ -24,14 +24,29 @@ Students, professionals, and anyone whose files end up scattered and hard to nav
 
 ## Try it today
 
-Requires Python 3 (already on most Macs).
+Requires Python 3 (already on most Macs). One-time setup in Terminal, from the project folder:
 
 ```bash
-python3 tidy.py              # preview your Downloads folder, sorted by file type
-python3 tidy.py ~/Desktop    # preview any other folder
+python3 -m venv .venv               # a private Python space just for Tidy
+source .venv/bin/activate           # turn it on (do this each new Terminal window)
+pip install -r requirements.txt     # installs PyYAML and pytest
 ```
 
-This first step only prints a preview. It never moves or deletes anything.
+Then preview a folder:
+
+```bash
+python3 -m tidy plan                # preview ~/Downloads
+python3 -m tidy plan ~/Desktop      # preview any other folder
+python3 -m tidy plan --rules my.yaml
+```
+
+Tidy uses `rules.yaml` if you have one, otherwise [example-rules.yaml](example-rules.yaml). `plan` only prints a preview; it never moves or deletes anything.
+
+Run the tests (they use a fake folder, never your real files):
+
+```bash
+python3 -m pytest
+```
 
 ## Scope
 
