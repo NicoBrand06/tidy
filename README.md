@@ -2,7 +2,7 @@
 
 **A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
 
-> Status: early development. `tidy plan`, `tidy run` and `tidy undo` work today; duplicate detection is next.
+> Status: all v1 features work today: `plan`, `run`, `undo`, and duplicate detection. Polish is next.
 
 ## The problem
 
@@ -47,6 +47,8 @@ python3 -m tidy run                 # shows the plan, then asks "Move N files? (
 ```
 
 `run` never overwrites (it skips and tells you) and logs every move to `.tidy/logs/` inside the folder.
+
+**Duplicates:** files with exactly the same contents (whatever their names) are found automatically. The copy with the cleanest name is kept (`Resume.pdf` beats `Resume (1).pdf`; if tied, the oldest wins). Extra copies are moved, never deleted, to `_to_delete/duplicates/`, where `DUPLICATES-LOG.txt` says what each one is a copy of. Before each move Tidy re-checks that both files are still identical. Details: [docs/plans/step-4-plan.md](docs/plans/step-4-plan.md).
 
 Changed your mind? Put everything back:
 

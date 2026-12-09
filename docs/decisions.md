@@ -53,3 +53,11 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 ## 2026-12-09: Undo leaves created folders in place
 **Decision:** After undo, the folders `run` created (like `School/`) stay, even if empty.
 **Why:** Tidy never deletes anything, folders included. Empty folders are harmless and easy to remove by hand.
+
+## 2026-12-09: Duplicates by exact contents, with layered failsafes
+**Decision:** Two files are duplicates only if their SHA-256 fingerprints match (identical bytes). The cleanest name is kept, then the oldest. Extra copies are moved to `_to_delete/duplicates/`, never deleted. Failsafes: re-fingerprint both files right before moving, skip if anything changed or the kept copy is gone; log `duplicate_of` so undo works; a plain-English `DUPLICATES-LOG.txt` and a `_to_delete/README.txt`; and a test that fails if any delete call ever appears in Tidy's code.
+**Why:** Matching by name would flag different versions of a resume as "the same". A duplicate is the one case where Tidy suggests something is unneeded, so it gets extra checks and a human-readable paper trail. (Nico asked for a 100% failsafe; no code path can delete a file.)
+
+## 2026-12-09: Files that vanish between plan and run are skipped
+**Decision:** If a planned file is gone when `run` reaches it, it's skipped and reported instead of crashing.
+**Why:** Found while testing the duplicate failsafes. Users can move files while Tidy is waiting at the y/n question.

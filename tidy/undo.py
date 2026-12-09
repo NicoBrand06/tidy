@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from tidy.mover import LOG_DIR
+from tidy.mover import LOG_DIR, note_in_duplicates_log
 
 
 class UndoError(Exception):
@@ -70,5 +70,7 @@ def undo_run(folder: Path, log_path: Path) -> UndoResult:
             original.parent.mkdir(parents=True, exist_ok=True)
             current.rename(original)
             result.restored.append({"from": move["to"], "to": move["from"]})
+            if "duplicate_of" in move:
+                note_in_duplicates_log(folder, f"Undo: put '{move['from']}' back where it was.")
         save()
     return result

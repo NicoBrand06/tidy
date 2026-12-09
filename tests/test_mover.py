@@ -93,3 +93,11 @@ def test_two_runs_in_the_same_second_keep_both_logs(fake_downloads, rules_file):
     second = run_plan(fake_downloads, build_plan(fake_downloads, rules))
     assert first.log_path != second.log_path
     assert first.log_path.exists() and second.log_path.exists()
+
+
+def test_file_that_vanished_after_planning_is_skipped_not_a_crash(fake_downloads, rules_file):
+    plan = build_plan(fake_downloads, load_rules(rules_file))
+    (fake_downloads / "random.xyz").rename(fake_downloads / "Old Stuff" / "random.xyz")
+    result = run_plan(fake_downloads, plan)
+    assert any(s["file"] == "random.xyz" and "no longer there" in s["reason"] for s in result.skipped)
+    assert len(result.moved) == 5

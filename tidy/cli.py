@@ -19,7 +19,7 @@ def format_plan(folder: Path, plan: Plan, fallback: str, preview: bool = True) -
     """Turn a plan into text that's easy to skim."""
     note = "Nothing will be moved. This is only a preview." if preview else "Here's what will move:"
     lines = [f"Tidy plan for: {folder}", note, ""]
-    total = sum(len(files) for files in plan.values())
+    total = plan.total()
     if total == 0:
         lines.append("No files to organize here.")
         return "\n".join(lines)
@@ -28,10 +28,17 @@ def format_plan(folder: Path, plan: Plan, fallback: str, preview: bool = True) -
     for dest in sorted(plan, key=lambda d: (d == fallback, d.lower())):
         files = plan[dest]
         lines.append(f"{dest}/  ({plural(len(files), 'file')})")
-        lines.extend(f"    {file.name}" for file in files)
+        for file in files:
+            if file in plan.duplicates:
+                lines.append(f"    {file.name}  (exact copy of {plan.duplicates[file].name})")
+            else:
+                lines.append(f"    {file.name}")
         lines.append("")
 
     lines.append(f"Total: {plural(total, 'file')} would go into {plural(len(plan), 'folder')}.")
+    if plan.duplicates:
+        lines.append(f"{plural(len(plan.duplicates), 'duplicate')} would be moved (never deleted) "
+                     "to _to_delete/duplicates/ for you to review.")
     return "\n".join(lines)
 
 
@@ -119,7 +126,7 @@ def main(argv=None, ask=input) -> int:
         return 0
 
     # `run` from here on.
-    total = sum(len(files) for files in plan.values())
+    total = plan.total()
     if total == 0:
         return 0
     if not args.yes and not confirm(ask, f"\nMove {plural(total, 'file')}? (y/n) "):

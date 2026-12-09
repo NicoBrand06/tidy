@@ -4,30 +4,52 @@ Planning only reads the folder. It never moves, renames, or deletes anything.
 """
 
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
+from tidy.duplicates import find_duplicates
 from tidy.rules import RuleSet
 
 # Files Tidy itself creates. They're never planned or moved.
 # `_organize_log.json` is the log from the original one-off prototype script.
 TIDY_OWN_FILES = {"_organize_log.json"}
 
-# A plan maps each destination folder to the files that would go there,
-# e.g. {"School": [Path(".../lecture.pdf")], "Misc": [...]}
-Plan = Dict[str, List[Path]]
+# Where extra copies of duplicate files go, for the user to review.
+DUPLICATES_DEST = "_to_delete/duplicates"
+
+
+class Plan(dict):
+    """Maps each destination folder to the files that would go there,
+    e.g. {"School": [Path(".../lecture.pdf")], "Misc": [...]}.
+
+    It also remembers duplicates: {extra copy: the file being kept}.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.duplicates: Dict[Path, Path] = {}
+
+    def total(self) -> int:
+        return sum(len(files) for files in self.values())
 
 
 def build_plan(folder: Path, rules: RuleSet) -> Plan:
-    """Group the files directly inside `folder` by where the rules send them.
+    """Group the files directly inside `folder` by where they should go.
 
     Hidden files (including Tidy's `.tidy/` log folder), subfolders, Tidy's own
-    files, and anything in the `skip` list are left out.
+    files, and anything in the `skip` list are left out. Extra copies of
+    duplicate files go to `_to_delete/duplicates`; the kept copy follows the rules.
     """
-    plan: Plan = {}
-    for item in sorted(folder.iterdir()):
-        if item.name.startswith(".") or item.name in TIDY_OWN_FILES or rules.should_skip(item.name):
-            continue
-        if not item.is_file():
-            continue  # subfolders stay where they are in v1
-        plan.setdefault(rules.destination_for(item.name), []).append(item)
+    files = [
+        item for item in sorted(folder.iterdir())
+        if not item.name.startswith(".")
+        and item.name not in TIDY_OWN_FILES
+        and not rules.should_skip(item.name)
+        and item.is_file()  # subfolders stay where they are in v1
+    ]
+
+    plan = Plan()
+    plan.duplicates = find_duplicates(files)
+    for item in files:
+        dest = DUPLICATES_DEST if item in plan.duplicates else rules.destination_for(item.name)
+        plan.setdefault(dest, []).append(item)
     return plan
