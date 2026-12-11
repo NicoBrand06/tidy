@@ -35,47 +35,120 @@ def test_clean_dragged_path(typed, expected):
 
 # --- Guided mode ---
 
-def test_guided_mode_previews_asks_and_moves(fake_downloads, rules_file, monkeypatch, capsys):
-    monkeypatch.chdir(rules_file.parent)  # so rules.yaml in this folder is used
-    assert main([], ask=answers(str(fake_downloads) + " ", "y")) == 0
-    out = capsys.readouterr().out
-    assert "never deletes" in out
-    assert "Move 6 files? (y/n)" in out
-    assert "tidy undo" in out
-    assert (fake_downloads / "School" / "Lecture 3 Notes.pdf").exists()
+def picks(*choices):
+    """Fake arrow-key menus: each menu gets the next choice (an option's text, or None to back out).
+
+    Also records every menu shown, so tests can check what was offered.
+    """
+    queue = list(choices)
+    shown = []
+
+    def pick(title, options):
+        shown.append((title, options))
+        choice = queue.pop(0)
+        if choice is None:
+            return None
+        matches = [i for i, option in enumerate(options) if option.startswith(choice)]
+        assert matches, f"{choice!r} not offered in {title!r}: {options}"
+        return matches[0]
+
+    pick.shown = shown
+    return pick
 
 
-def test_guided_mode_enter_means_downloads(fake_downloads, rules_file, monkeypatch, capsys):
-    # Pretend the home folder is the temp folder, so "Downloads" is the fake one.
-    monkeypatch.setenv("HOME", str(fake_downloads.parent))
-    monkeypatch.chdir(rules_file.parent)
-    assert main([], ask=answers("", "n")) == 1
-    out = capsys.readouterr().out
-    assert f"Tidy plan for: {fake_downloads.resolve()}" in out
-    assert "Cancelled. Nothing was moved." in out
-    assert (fake_downloads / "installer.dmg").exists()
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    """A fake home folder with a messy Downloads and an empty Desktop."""
+    home = tmp_path / "home"
+    downloads = home / "Downloads"
+    downloads.mkdir(parents=True)
+    (home / "Desktop").mkdir()
+    for name in ["Lecture 3.pdf", "Resume.pdf", "photo.JPG", "song.mp3", "weird.xyz"]:
+        (downloads / name).write_text("fake " + name)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(tidy.cli, "DEMO_FOLDER", str(home / "tidy-demo"))
+    monkeypatch.chdir(tmp_path)  # no rules.yaml here, so the built-in sorting is used
+    return home
 
 
-def test_guided_mode_demo_makes_a_practice_folder(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(tidy.cli, "DEMO_FOLDER", str(tmp_path / "tidy-demo"))
-    monkeypatch.chdir(tmp_path)
-    assert main([], ask=answers("demo", "n")) == 1
-    out = capsys.readouterr().out
-    assert "Made a practice folder" in out
-    assert "Using Tidy's example rules" in out
-    assert (tmp_path / "tidy-demo" / "Resume (1).pdf").exists()  # nothing moved
+def test_folder_list_shows_only_folders_that_exist(home, capsys):
+    pick = picks(None)
+    assert main([], pick=pick) == 1
+    title, options = pick.shown[0]
+    assert options[:2] == ["Downloads", "Desktop"]  # no Documents folder in this fake home
+    assert "Practice folder" in options[2] and "Another folder" in options[3]
+    assert "Nothing was moved" in capsys.readouterr().out
 
 
-def test_guided_mode_missing_folder_gives_a_tip(tmp_path, capsys):
-    assert main([], ask=answers(str(tmp_path / "nope"))) == 2
-    assert "drag the folder" in capsys.readouterr().err
+def test_guided_sorts_downloads_with_no_setup(home, capsys):
+    assert main([], pick=picks("Downloads", "Looks good")) == 0
+    downloads = home / "Downloads"
+    assert (downloads / "School" / "Lecture 3.pdf").exists()
+    assert (downloads / "Career" / "Resumes" / "Resume.pdf").exists()
+    assert (downloads / "Images" / "photo.JPG").exists()
+    assert (downloads / "Audio" / "song.mp3").exists()
+    assert (downloads / "Misc" / "weird.xyz").exists()
+    assert "tidy undo" in capsys.readouterr().out
 
 
-def test_guided_mode_ctrl_c_cancels(capsys):
-    def press_ctrl_c(question):
+def test_guided_cancel_moves_nothing(home, capsys):
+    before = sorted(p.name for p in (home / "Downloads").iterdir())
+    assert main([], pick=picks("Downloads", "Cancel")) == 1
+    assert sorted(p.name for p in (home / "Downloads").iterdir()) == before
+
+
+def test_correct_a_file_to_another_folder(home):
+    pick = picks("Downloads", "Change", "weird.xyz", "Documents/", "Looks good")
+    assert main([], pick=pick) == 0
+    assert (home / "Downloads" / "Documents" / "weird.xyz").exists()
+    # The folder it was already going to isn't offered as a "new" home.
+    where_options = pick.shown[3][1]
+    assert "Misc/" not in where_options and "_to_delete/duplicates/" not in where_options
+
+
+def test_correct_a_file_to_a_new_folder(home):
+    pick = picks("Downloads", "Change", "song.mp3", "A new folder", "Looks good")
+    assert main([], ask=answers("Music/Favorites"), pick=pick) == 0
+    assert (home / "Downloads" / "Music" / "Favorites" / "song.mp3").exists()
+
+
+def test_new_folder_name_cant_escape_the_folder(home, capsys):
+    pick = picks("Downloads", "Change", "song.mp3", "A new folder", "Looks good")
+    assert main([], ask=answers("../../Elsewhere"), pick=pick) == 0
+    assert "must be a folder inside" in capsys.readouterr().out
+    assert (home / "Downloads" / "Audio" / "song.mp3").exists()  # its original plan
+    assert not (home / "Elsewhere").exists()
+
+
+def test_correct_a_file_to_stay_put(home):
+    pick = picks("Downloads", "Change", "Resume.pdf", "Leave it", "Looks good")
+    assert main([], pick=pick) == 0
+    assert (home / "Downloads" / "Resume.pdf").exists()
+
+
+def test_practice_folder_is_made_and_sorted(home, capsys):
+    assert main([], pick=picks("Practice", "Looks good")) == 0
+    demo = home / "tidy-demo"
+    assert (demo / "_to_delete" / "duplicates" / "Resume (1).pdf").exists()
+    assert "Made a practice folder" in capsys.readouterr().out
+
+
+def test_another_folder_handles_dragged_paths_and_typos(home, tmp_path, capsys):
+    messy = tmp_path / "My Stuff"
+    messy.mkdir()
+    (messy / "notes.txt").write_text("hi")
+    dragged = str(messy).replace(" ", "\\ ") + " "
+    pick = picks("Another", "Looks good")
+    assert main([], ask=answers(str(tmp_path / "typo"), dragged), pick=pick) == 0
+    assert "can't find the folder" in capsys.readouterr().err
+    assert (messy / "Documents" / "notes.txt").exists()
+
+
+def test_guided_ctrl_c_cancels(home, capsys):
+    def press_ctrl_c(title, options):
         raise KeyboardInterrupt
 
-    assert main([], ask=press_ctrl_c) == 1
+    assert main([], pick=press_ctrl_c) == 1
     assert "Nothing was moved" in capsys.readouterr().out
 
 
@@ -115,3 +188,10 @@ def test_installer_never_deletes_or_force_replaces():
 def test_installer_runs_only_after_fully_downloaded():
     """Everything is inside main(), called on the last line, so a cut-off download can't run."""
     assert INSTALLER.rstrip().splitlines()[-1] == 'main "$@"'
+
+
+def test_blank_new_folder_name_changes_nothing(home, capsys):
+    pick = picks("Downloads", "Change", "song.mp3", "A new folder", "Looks good")
+    assert main([], ask=answers(""), pick=pick) == 0
+    assert "nothing changed" in capsys.readouterr().out
+    assert (home / "Downloads" / "Audio" / "song.mp3").exists()
