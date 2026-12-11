@@ -31,7 +31,7 @@ review it and decide for yourself.
   duplicates/DUPLICATES-LOG.txt says what each one is a copy of and where
   the kept copy is.
 
-Changed your mind? Run `python3 -m tidy undo` to put the last run back.
+Changed your mind? Run `tidy undo` to put the last run back.
 When you're sure, delete these files yourself.
 """
 

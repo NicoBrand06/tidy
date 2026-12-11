@@ -19,7 +19,7 @@ Students, professionals, and anyone whose files end up scattered and hard to nav
 - A move log (JSON) for every run, and `tidy undo` to reverse the last run.
 - Duplicate detection by file contents (hash). Extra copies are flagged and moved to `_to_delete/duplicates/` for review; the original stays.
 - Files no rule matches go to `Misc/`.
-- An `example-rules.yaml` so anyone can start without writing rules from scratch.
+- Example rules built in, so anyone can start without writing rules from scratch.
 
 **Out (later):**
 - Watch mode that files new downloads automatically

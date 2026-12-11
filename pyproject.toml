@@ -1,0 +1,21 @@
+# Lets pip install Tidy and create the `tidy` command. The installer (install.sh) uses this.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tidy-folders"
+version = "1.1.0"
+description = "Organize messy folders like Downloads with simple rules, without ever deleting a file."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+tidy = "tidy.cli:main"
+
+[tool.setuptools]
+packages = ["tidy"]
+
+[tool.setuptools.package-data]
+tidy = ["example-rules.yaml"]

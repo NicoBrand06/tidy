@@ -1,15 +1,13 @@
 """Create a fake messy Downloads folder to try Tidy on safely.
 
-    python3 demo/make_demo_folder.py            # creates ~/tidy-demo
-    python3 demo/make_demo_folder.py SOME/PATH  # or anywhere you like
+    tidy demo              # creates ~/tidy-demo
+    tidy demo SOME/PATH    # or anywhere you like
 
 It refuses to use a folder that already has files in it, so it can never
 overwrite anything real.
 """
 
-import argparse
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -52,21 +50,3 @@ def make_demo_folder(folder: Path) -> int:
         stamp = now - age_days * DAY
         os.utime(path, (stamp, stamp))  # make older files look older
     return len(DEMO_FILES)
-
-
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Create a fake messy folder for trying Tidy.")
-    parser.add_argument("folder", nargs="?", default="~/tidy-demo")
-    folder = Path(parser.parse_args(argv).folder).expanduser().resolve()
-    try:
-        count = make_demo_folder(folder)
-    except FileExistsError as error:
-        print(f"make_demo_folder: {error}", file=sys.stderr)
-        return 2
-    print(f"Created {count} messy demo files in {folder}")
-    print(f"Next: python3 -m tidy plan {folder} --rules example-rules.yaml")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

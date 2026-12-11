@@ -1,6 +1,5 @@
 """Friendly error messages and the demo folder."""
 
-import importlib.util
 from pathlib import Path
 
 import pytest
@@ -9,10 +8,7 @@ import tidy.rules
 from tidy.cli import main
 from tidy.rules import RulesError, find_rules_file, load_rules
 
-DEMO_SCRIPT = Path(__file__).resolve().parent.parent / "demo" / "make_demo_folder.py"
-spec = importlib.util.spec_from_file_location("make_demo_folder", DEMO_SCRIPT)
-demo = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(demo)
+import tidy.demo as demo
 
 
 # --- Error messages ---
@@ -51,8 +47,9 @@ def test_rule_errors_name_the_file(tmp_path):
         load_rules(bad)
 
 
-def test_no_rules_file_says_where_to_run_from(tmp_path):
-    with pytest.raises(RulesError, match="project folder"):
+def test_no_rules_file_at_all_says_to_reinstall(tmp_path, monkeypatch):
+    monkeypatch.setattr(tidy.rules, "EXAMPLE_RULES", tmp_path / "gone.yaml")
+    with pytest.raises(RulesError, match="Reinstall"):
         find_rules_file(None, tmp_path)
 
 
@@ -93,7 +90,7 @@ def test_demo_end_to_end_plan_run_undo(tmp_path):
     folder = tmp_path / "demo"
     demo.make_demo_folder(folder)
     before = sorted(p.name for p in folder.iterdir())
-    example = Path(__file__).resolve().parent.parent / "example-rules.yaml"
+    example = tidy.rules.EXAMPLE_RULES
 
     assert main(["run", str(folder), "--rules", str(example), "--yes"]) == 0
     assert (folder / "_to_delete" / "duplicates" / "Resume (1).pdf").exists()

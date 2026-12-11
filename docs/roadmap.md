@@ -12,6 +12,7 @@ Each step ships something that runs and is tested before the next one starts. Te
 | 3 | JSON move log for every run (done in step 2); `tidy undo` reverses the last run | Done |
 | 4 | Duplicate detection by file hash; extra copies flagged to `_to_delete/duplicates/` | Done |
 | 5 | Polish: clear errors, demo folder, README demo | Done |
+| 6 | One-line install (`install.sh`) and guided mode (`tidy` asks questions) | Done |
 
 **v1 is feature-complete as of 2026-12-09.** It's done when a user can plan, run, and undo a sort of their Downloads folder, about 20 or fewer loose files remain, and no file is ever lost.
 

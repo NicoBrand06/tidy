@@ -10,10 +10,11 @@ A rules file looks like this:
 """
 
 import fnmatch
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 try:
     import yaml
@@ -73,7 +74,7 @@ def load_rules(path) -> RuleSet:
         raise RulesError(f"{path} is not valid YAML: {error}")
 
     if data is None:
-        raise RulesError(f"{path} is empty; start from example-rules.yaml")
+        raise RulesError(f"{path} is empty; add some rules (see the example at {EXAMPLE_RULES})")
     if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
         raise RulesError(f"{path} needs a 'rules:' list at the top")
 
@@ -98,15 +99,48 @@ def load_rules(path) -> RuleSet:
     )
 
 
+# The example rules ship inside the package, so they're there however Tidy was installed.
+EXAMPLE_RULES = Path(__file__).resolve().parent / "example-rules.yaml"
+
+
+def tidy_home() -> Path:
+    """Tidy's own settings folder: ~/.tidy (tests point TIDY_HOME somewhere safe)."""
+    return Path(os.environ.get("TIDY_HOME", "~/.tidy")).expanduser()
+
+
+def personal_rules_path() -> Path:
+    return tidy_home() / "rules.yaml"
+
+
 def find_rules_file(given: Optional[str], cwd: Path) -> Path:
-    """Pick which rules file to use: --rules, then rules.yaml, then the example."""
+    """Pick which rules file to use, most specific first.
+
+    1. --rules FILE
+    2. rules.yaml in the current folder (handy while developing)
+    3. your personal rules: ~/.tidy/rules.yaml
+    4. the example rules that come with Tidy
+    """
     if given:
         return Path(given).expanduser()
-    for name in ("rules.yaml", "example-rules.yaml"):
-        candidate = cwd / name
+    for candidate in (cwd / "rules.yaml", personal_rules_path(), EXAMPLE_RULES):
         if candidate.exists():
             return candidate
     raise RulesError(
-        f"no rules file found in {cwd}.\n"
-        "Run Tidy from its project folder (cd ~/Documents/GitHub/tidy), or pass --rules FILE."
+        "no rules file found, and Tidy's built-in example rules are missing.\n"
+        "Reinstall Tidy, or pass --rules FILE."
     )
+
+
+def make_personal_rules() -> Tuple[Path, bool]:
+    """Copy the example rules to ~/.tidy/rules.yaml so you can edit them.
+
+    Never overwrites: if you already have personal rules, they're left exactly as they are.
+    Returns (path, created).
+    """
+    path = personal_rules_path()
+    if path.exists():
+        return path, False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "x") as new_file:  # "x" = fail rather than overwrite
+        new_file.write(EXAMPLE_RULES.read_text())
+    return path, True

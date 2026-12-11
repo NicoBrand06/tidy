@@ -1,4 +1,4 @@
-# Example rules for Tidy. Copy this to rules.yaml and edit it for your own files.
+# Example rules for Tidy. Run `tidy rules` to get your own editable copy.
 # Rules are checked top to bottom; the first match wins.
 # `match` is a case-insensitive regular expression tested against the file name.
 rules:
