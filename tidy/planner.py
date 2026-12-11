@@ -4,7 +4,7 @@ Planning only reads the folder. It never moves, renames, or deletes anything.
 """
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 from tidy.duplicates import find_duplicates
 from tidy.rules import RuleSet
@@ -53,3 +53,26 @@ def build_plan(folder: Path, rules: RuleSet) -> Plan:
         dest = DUPLICATES_DEST if item in plan.duplicates else rules.destination_for(item.name)
         plan.setdefault(dest, []).append(item)
     return plan
+
+
+def change_destination(plan: Plan, file: Path, new_dest: Optional[str]) -> None:
+    """Correct the plan for one file: send it to `new_dest`, or leave it put if None.
+
+    Only the plan changes; nothing on disk moves until the plan is run. A duplicate
+    the person sends somewhere else is treated as a regular file from then on.
+    """
+    if new_dest == DUPLICATES_DEST and file not in plan.duplicates:
+        raise ValueError(f"{file.name} isn't an exact copy of anything, so it can't go there")
+    for dest in list(plan):
+        if file in plan[dest]:
+            plan[dest].remove(file)
+            if not plan[dest]:
+                del plan[dest]  # no empty folders in the plan
+            break
+    else:
+        raise ValueError(f"{file.name} isn't in the plan")
+
+    if new_dest != DUPLICATES_DEST:
+        plan.duplicates.pop(file, None)
+    if new_dest is not None:
+        plan.setdefault(new_dest, []).append(file)

@@ -2,19 +2,34 @@
 # Rules are checked top to bottom; the first match wins.
 # `match` is a case-insensitive regular expression tested against the file name.
 rules:
-  - match: '\.(dmg|pkg)$'          # old installers: review, then empty yourself
+  # Installers you've already used: review, then empty the folder yourself.
+  - match: '\.(dmg|pkg|exe|msi)$'
     dest: _to_delete/installers
-  - match: '(syllabus|lecture|homework|lab \d)'
+
+  # By name: what the file is about.
+  - match: '(syllabus|lecture|homework|assignment|lab \d|midterm|final exam|study guide)'
     dest: School
-  - match: '(resume|cover.?letter)'
+  - match: '(resume|cv\b|cover.?letter)'
     dest: Career/Resumes
-  - match: '(invoice|receipt|statement)'
+  - match: '(invoice|receipt|statement|tax|w-?2|1099)'
     dest: Personal/Finance
-  - match: '\.(png|jpe?g|heic|gif)$'
+
+  # By type: what kind of file it is.
+  - match: '\.(png|jpe?g|heic|gif|webp|svg|tiff?|bmp)$'
     dest: Images
-  - match: '\.(pdf|docx?|txt|pages)$'
+  - match: '\.(mp4|mov|m4v|avi|mkv|webm)$'
+    dest: Videos
+  - match: '\.(mp3|wav|m4a|aac|flac|aiff?)$'
+    dest: Audio
+  - match: '\.(xlsx?|csv|numbers)$'
+    dest: Spreadsheets
+  - match: '\.(pptx?|key)$'
+    dest: Presentations
+  - match: '\.(pdf|docx?|txt|rtf|pages|md|epub)$'
     dest: Documents
-  - match: '\.(zip|rar|7z)$'
+  - match: '\.(py|ipynb|js|ts|html?|css|json|java|c|cpp|r|m|sql|sh)$'
+    dest: Code
+  - match: '\.(zip|rar|7z|tar|gz|tgz)$'
     dest: Archives
 fallback: Misc                     # where files that match no rule go
-skip: ['.DS_Store', '.localized', '*.app']
+skip: ['.DS_Store', '.localized', '*.app', '*.crdownload', '*.download', '*.part']
