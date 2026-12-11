@@ -67,5 +67,9 @@ Short records of the choices behind Tidy, so the reasoning stays visible. Newest
 **Why:** The target user isn't a developer. A traceback reads as "it broke"; a message with the fix keeps their trust.
 
 ## 2026-12-09: A demo folder instead of trying it on real files
-**Decision:** `demo/make_demo_folder.py` creates a realistic messy folder, and refuses any folder that already has files.
+**Decision:** A demo script (now `tidy demo`) creates a realistic messy folder, and refuses any folder that already has files.
 **Why:** People (and interviewers) can see every feature in two minutes with zero risk to their own files.
+
+## 2026-12-11: One-line install and a guided mode
+**Decision:** `install.sh` is run with `curl ... | bash`. It installs Tidy into its own private Python space (`~/.tidy/venv`) from a GitHub download, links a `tidy` command into `~/.local/bin`, and appends that folder to PATH. Typing `tidy` on its own asks questions (which folder, then y/n) instead of needing commands. The example rules and demo moved inside the package so they come with every install; personal rules live in `~/.tidy/rules.yaml`.
+**Why:** The person with a messy Downloads folder isn't a developer. Cloning, `cd`, and virtual environments were the biggest drop-off point. Alternatives: Homebrew (needs a tap and Homebrew itself), `pipx` (most people don't have it), publishing to PyPI (adds a release process). A plain script needs nothing extra and can be read top to bottom. It follows the same safety rules as Tidy: it deletes nothing, never replaces an existing `tidy` command, and only appends to the shell file.

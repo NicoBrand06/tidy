@@ -2,7 +2,19 @@
 
 **A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
 
-> Status: v1 complete: `plan`, `run`, `undo`, and duplicate detection, with 60 automated tests.
+> Status: v1 complete: `plan`, `run`, `undo`, duplicate detection, and a one-line installer, with 75+ automated tests.
+
+## Install (one line)
+
+Open Terminal, paste this, and press Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
+```
+
+Then type `tidy`. It asks which folder to clean up (Enter for Downloads, `demo` to practice on fake files, or drag in any folder), shows you the plan, and asks before moving anything.
+
+Needs Python 3.9+, which most Macs already have. Running the line again updates Tidy. [What the installer does](#what-the-installer-does)
 
 ## The problem
 
@@ -16,7 +28,7 @@ Students, professionals, and anyone whose files end up scattered and hard to nav
 
 ## How Tidy works
 
-1. **You write rules once.** A short YAML file says where files go, such as "anything with 'resume' in the name goes to `Career/Resumes`". Start from [example-rules.yaml](example-rules.yaml).
+1. **Rules say where files go.** A short YAML file, such as "anything with 'resume' in the name goes to `Career/Resumes`". Tidy ships with [example rules](tidy/example-rules.yaml); `tidy rules` gives you your own copy to edit.
 2. **Preview first.** `tidy plan` shows where every file would go. Nothing changes.
 3. **Run it.** `tidy run` moves the files. It never overwrites; if a file already exists, it skips it and tells you.
 4. **Undo anytime.** Every run is logged, and `tidy undo` puts everything back.
@@ -27,8 +39,8 @@ Students, professionals, and anyone whose files end up scattered and hard to nav
 A real run on the included demo folder (20 messy files, including exact duplicates):
 
 ```text
-$ python3 -m tidy plan ~/tidy-demo --rules example-rules.yaml
-Using example-rules.yaml. Copy it to rules.yaml to make your own.
+$ tidy plan ~/tidy-demo
+Using Tidy's example rules. Run `tidy rules` to make your own.
 
 Tidy plan for: ~/tidy-demo
 Nothing will be moved. This is only a preview.
@@ -74,12 +86,12 @@ Misc/  (2 files)
 Total: 20 files would go into 9 folders.
 3 duplicates would be moved (never deleted) to _to_delete/duplicates/ for you to review.
 
-$ python3 -m tidy run ~/tidy-demo --rules example-rules.yaml
+$ tidy run ~/tidy-demo
 Move 20 files? (y/n) y
 Moved 20 files.
 Log saved to ~/tidy-demo/.tidy/logs/2026-12-09_17-02-11.json
 
-$ python3 -m tidy undo ~/tidy-demo
+$ tidy undo ~/tidy-demo
 Last run: 2026-12-09_17-02-11 moved 20 files in ~/tidy-demo
 Put 20 files back? (y/n) y
 Put back 20 files.
@@ -88,31 +100,18 @@ Folders Tidy created are left in place; it never deletes anything.
 
 Notice `Resume_v2_draft.docx` was **not** flagged: it has different contents, so it's a different version, not a duplicate.
 
-## Try it yourself (2 minutes)
+## Commands
 
-Requires Python 3 (already on most Macs). One-time setup in Terminal, from the project folder:
+| Command | What it does |
+|---|---|
+| `tidy` | Guided cleanup: asks which folder, previews, asks before moving |
+| `tidy plan [folder]` | Preview only; moves nothing (default folder: `~/Downloads`) |
+| `tidy run [folder]` | Moves files after you confirm |
+| `tidy undo [folder]` | Reverses the last run; run it again to step back further |
+| `tidy rules` | Makes your own rules file at `~/.tidy/rules.yaml` and shows where it is |
+| `tidy demo` | Makes a practice folder of fake messy files at `~/tidy-demo` |
 
-```bash
-python3 -m venv .venv               # a private Python space just for Tidy
-source .venv/bin/activate           # turn it on (do this in each new Terminal window)
-pip install -r requirements.txt     # installs PyYAML and pytest
-```
-
-Make a safe demo folder and try every command on it:
-
-```bash
-python3 demo/make_demo_folder.py                               # creates ~/tidy-demo
-python3 -m tidy plan ~/tidy-demo --rules example-rules.yaml    # preview: moves nothing
-python3 -m tidy run  ~/tidy-demo --rules example-rules.yaml    # asks "Move N files? (y/n)"
-python3 -m tidy undo ~/tidy-demo                               # puts everything back
-```
-
-## Using it on your own folders
-
-1. Copy `example-rules.yaml` to `rules.yaml` and edit it. Each rule is a name pattern and a destination; the first match wins. `rules.yaml` stays private (it's git-ignored).
-2. `python3 -m tidy plan` previews `~/Downloads` (or pass any folder).
-3. `python3 -m tidy run` moves files after you confirm.
-4. `python3 -m tidy undo` reverses the last run; run it again to step back further.
+**Your rules.** Each rule is a name pattern and a destination; the first match wins. Tidy uses `~/.tidy/rules.yaml` if you have one, otherwise its example rules.
 
 **What Tidy promises**
 - **Never deletes.** There is no delete code in Tidy, and a test fails if any is added.
@@ -120,10 +119,26 @@ python3 -m tidy undo ~/tidy-demo                               # puts everything
 - **Logs every move** to `.tidy/logs/` inside the folder, saved after each move.
 - **Duplicates** (byte-for-byte identical, whatever the name) are moved to `_to_delete/duplicates/`. The cleanest name is kept (`Resume.pdf` beats `Resume (1).pdf`); if tied, the oldest. Both files are re-checked right before the move, and `DUPLICATES-LOG.txt` records what each one is a copy of. [Details](docs/plans/step-4-plan.md)
 
-Run the tests (they build fake folders and never touch your real files):
+### What the installer does
+
+[install.sh](install.sh) is short and commented. It:
+
+1. Checks for Python 3.9+ (on a Mac, if it's missing, it tells you how to get Apple's developer tools).
+2. Makes a private Python space in `~/.tidy/venv` and installs Tidy there, so nothing touches your system Python.
+3. Adds the `tidy` command to `~/.local/bin`. If something else already has that name, it stops instead of replacing it.
+4. Adds `~/.local/bin` to your PATH by appending one line to `~/.zshrc`, only if it isn't already there.
+5. Asks if you want to try Tidy now.
+
+It never deletes or overwrites anything. To remove Tidy, delete the `~/.tidy` folder and `~/.local/bin/tidy`.
+
+## For developers
 
 ```bash
-python3 -m pytest
+git clone https://github.com/NicoBrand06/tidy.git && cd tidy
+python3 -m venv .venv && source .venv/bin/activate
+pip install --upgrade pip              # editable installs need a recent pip
+pip install -e . -r requirements.txt   # Tidy (as the `tidy` command), PyYAML, pytest
+python3 -m pytest                      # builds fake folders; never touches your real files
 ```
 
 ## How it's built
@@ -135,7 +150,9 @@ python3 -m pytest
 | `tidy/duplicates.py` | Finds exact copies by SHA-256 fingerprint and picks which to keep |
 | `tidy/mover.py` | Moves files safely and writes the log |
 | `tidy/undo.py` | Reverses a run from its log |
-| `tidy/cli.py` | The command line and its messages |
+| `tidy/cli.py` | The command line, guided mode, and messages |
+| `tidy/demo.py` | Makes the practice folder for `tidy demo` |
+| `install.sh` + `pyproject.toml` | The one-line installer and the packaging it uses |
 
 Each step was planned before it was built; the plans are in [docs/plans/](docs/plans/).
 

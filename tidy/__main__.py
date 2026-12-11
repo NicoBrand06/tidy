@@ -1,4 +1,4 @@
-"""Lets you run Tidy with `python3 -m tidy`."""
+"""Lets you run Tidy with `python3 -m tidy` (the same as the `tidy` command)."""
 
 from tidy.cli import main
 

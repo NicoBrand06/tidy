@@ -3,6 +3,15 @@
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def tidy_home(tmp_path, monkeypatch):
+    """Point Tidy's settings folder (normally ~/.tidy) at a temp folder for every test."""
+    home = tmp_path / "tidy-home"
+    home.mkdir()
+    monkeypatch.setenv("TIDY_HOME", str(home))
+    return home
+
+
 @pytest.fixture
 def fake_downloads(tmp_path):
     """A small, messy, fake Downloads folder."""
