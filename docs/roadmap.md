@@ -14,7 +14,7 @@ Each step ships something that runs and is tested before the next one starts. Te
 | 5 | Polish: clear errors, demo folder, README demo | Done |
 | 6 | One-line install (`install.sh`) and guided mode (`tidy` asks questions) | Done |
 | 7 | Arrow-key folder picker, smarter built-in sorting, correct the plan before it runs | Done |
-| 8 | Clickable Mac app made by the installer; README rewritten as a product story | Done |
+| 8 | Browser page (`tidy web`) opened by a clickable Mac app; README rewritten as a product story | Done |
 
 **v1 is feature-complete as of 2026-12-09.** It's done when a user can plan, run, and undo a sort of their Downloads folder, about 20 or fewer loose files remain, and no file is ever lost.
 

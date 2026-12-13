@@ -356,6 +356,8 @@ def _main(argv, ask, pick=None) -> int:
                           help="folder to undo in (default: ~/Downloads)")
     undo_cmd.add_argument("--yes", action="store_true", help="don't ask for confirmation")
     commands.add_parser("rules", help="make your own rules file and show where it is")
+    web_cmd = commands.add_parser("web", help="open Tidy in your web browser (buttons, no commands)")
+    web_cmd.add_argument("--no-browser", action="store_true", help="don't open the browser")
     demo_cmd = commands.add_parser("demo", help="make a practice folder of fake messy files")
     demo_cmd.add_argument("folder", nargs="?", default=DEMO_FOLDER,
                           help=f"where to make it (default: {DEMO_FOLDER})")
@@ -364,6 +366,9 @@ def _main(argv, ask, pick=None) -> int:
 
     if args.command == "rules":
         return rules_command()
+    if args.command == "web":
+        from tidy.web import serve  # only loaded when needed
+        return serve(open_browser=not args.no_browser)
     if args.command == "demo":
         status = demo_command(args.folder)
         if status == 0:

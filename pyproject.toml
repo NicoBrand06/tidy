@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tidy-folders"
-version = "1.1.0"
+version = "1.2.0"
 description = "Organize messy folders like Downloads with simple rules, without ever deleting a file."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -18,4 +18,4 @@ tidy = "tidy.cli:main"
 packages = ["tidy"]
 
 [tool.setuptools.package-data]
-tidy = ["example-rules.yaml"]
+tidy = ["example-rules.yaml", "web.html"]

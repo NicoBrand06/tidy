@@ -9,8 +9,8 @@
 #   3. Adds a `tidy` command in ~/.local/bin (never replaces anything already there).
 #   4. Makes sure ~/.local/bin is on your PATH (only ever ADDS one line to your shell's
 #      startup file, and only if it isn't there already).
-#   5. On a Mac, adds a Tidy app to ~/Applications, so next time you can open Tidy
-#      by clicking it (or Cmd+Space, "Tidy"). It opens Terminal with Tidy running.
+#   5. On a Mac, adds a Tidy app to ~/Applications. Clicking it (or Cmd+Space, "Tidy")
+#      opens Tidy in your web browser: pick a folder, check the plan, press Tidy up.
 #   6. Offers to start Tidy right away.
 #
 # It deletes nothing and overwrites none of your files. Running it again updates Tidy.
@@ -89,39 +89,45 @@ main() {
       ;;
   esac
 
-  # 5. A clickable Tidy app (Mac). Made here on your Mac rather than downloaded,
-  # so macOS doesn't block it as "from an unidentified developer".
+  # 5. A clickable Tidy app (Mac) that opens Tidy in the web browser. Made here on
+  # your Mac rather than downloaded, so macOS doesn't block it as "from an
+  # unidentified developer".
   local apps="${TIDY_APPS:-}"
   if [ -z "$apps" ] && [ "$(uname)" = "Darwin" ]; then
     apps="$HOME/Applications"
   fi
   local made_app=no
   if [ -n "$apps" ]; then
-    make_app "$apps/Tidy.app" "$home/Tidy.command" "$venv/bin/tidy" && made_app=yes
+    make_app "$apps/Tidy.app" "$venv/bin/tidy" "$home/web.log" && made_app=yes
   fi
 
   say ""
   say "Tidy is installed."
   if [ "$made_app" = yes ]; then
-    say "Next time, just open the Tidy app: press Cmd+Space, type Tidy, press Return."
-    say "(It's in $apps. You can drag it to your Dock.)"
+    say "From now on, open the Tidy app: press Cmd+Space, type Tidy, press Return."
+    say "It opens in your web browser. (It's in $apps; you can drag it to your Dock.)"
   fi
   if [ "$needs_new_window" = yes ]; then
-    say "Open a new Terminal window, then type:  tidy"
+    say "Prefer Terminal? Open a new window and type:  tidy"
   else
-    say "Type  tidy  any time to tidy a folder."
+    say "Prefer Terminal? Type:  tidy"
   fi
 
   # 6. Offer to start now. The script itself arrives through a pipe, so questions
   # are read from the keyboard (/dev/tty) instead.
   if { : < /dev/tty; } 2>/dev/null; then
     local answer=""
-    printf "\nTry Tidy now? (y/n) " > /dev/tty
+    printf "\nOpen Tidy now? (y/n) " > /dev/tty
     read -r answer < /dev/tty || answer=""
     case "$answer" in
       y|Y|yes|YES|Yes)
         echo
-        "$command" < /dev/tty || true
+        if [ "$made_app" = yes ]; then
+          open "$apps/Tidy.app"
+          say "Tidy is opening in your web browser. You can close this Terminal window."
+        else
+          "$command" web < /dev/tty || true
+        fi
         ;;
     esac
   fi
@@ -129,24 +135,10 @@ main() {
 
 say() { printf '%s\n' "$*"; }
 
-# Makes Tidy.app: a tiny app that opens Terminal and runs Tidy in it.
-# Leaves an existing Tidy.app or Tidy.command alone (never overwrites).
+# Makes Tidy.app: a tiny app that starts Tidy's page in your web browser.
+# Leaves an existing Tidy.app alone (never overwrites).
 make_app() {
-  local app="$1" script="$2" tidy="$3"
-
-  # What Terminal runs: Tidy, then waits so the window doesn't vanish.
-  if [ ! -e "$script" ]; then
-    cat > "$script" <<SCRIPT
-#!/bin/bash
-# Opened by the Tidy app. Made by the Tidy installer.
-clear
-"$tidy"
-echo
-read -n 1 -s -r -p "Done. Press any key to close this window."
-SCRIPT
-    chmod +x "$script"
-  fi
-
+  local app="$1" tidy="$2" log="$3"
   if [ -e "$app" ]; then
     say "  $app already exists, so I left it alone."
     return 0
@@ -163,13 +155,15 @@ SCRIPT
   <key>CFBundleExecutable</key><string>Tidy</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>1</string>
+  <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
   cat > "$app/Contents/MacOS/Tidy" <<LAUNCH
 #!/bin/bash
-# Opens Terminal and runs Tidy in it.
-exec open -a Terminal "$script"
+# Starts Tidy's page and opens it in your web browser. It stops by itself when
+# you press Done on the page, or after 30 minutes of not being used.
+exec "$tidy" web >> "$log" 2>&1
 LAUNCH
   chmod +x "$app/Contents/MacOS/Tidy"
   say "  Added the Tidy app: $app"

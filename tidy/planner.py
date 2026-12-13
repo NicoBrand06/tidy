@@ -32,7 +32,7 @@ class Plan(dict):
         return sum(len(files) for files in self.values())
 
 
-def build_plan(folder: Path, rules: RuleSet) -> Plan:
+def build_plan(folder: Path, rules: RuleSet, find_dupes: bool = True) -> Plan:
     """Group the files directly inside `folder` by where they should go.
 
     Hidden files (including Tidy's `.tidy/` log folder), subfolders, Tidy's own
@@ -48,7 +48,7 @@ def build_plan(folder: Path, rules: RuleSet) -> Plan:
     ]
 
     plan = Plan()
-    plan.duplicates = find_duplicates(files)
+    plan.duplicates = find_duplicates(files) if find_dupes else {}
     for item in files:
         dest = DUPLICATES_DEST if item in plan.duplicates else rules.destination_for(item.name)
         plan.setdefault(dest, []).append(item)
