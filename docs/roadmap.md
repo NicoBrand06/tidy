@@ -13,6 +13,7 @@ Each step ships something that runs and is tested before the next one starts. Te
 | 4 | Duplicate detection by file hash; extra copies flagged to `_to_delete/duplicates/` | Done |
 | 5 | Polish: clear errors, demo folder, README demo | Done |
 | 6 | One-line install (`install.sh`) and guided mode (`tidy` asks questions) | Done |
+| 7 | Arrow-key folder picker, smarter built-in sorting, correct the plan before it runs | Done |
 
 **v1 is feature-complete as of 2026-12-09.** It's done when a user can plan, run, and undo a sort of their Downloads folder, about 20 or fewer loose files remain, and no file is ever lost.
 
@@ -22,3 +23,4 @@ Each step ships something that runs and is tested before the next one starts. Te
 - Scheduled runs
 - Stats about what was organized
 - Simple GUI
+- Remember corrections, so a file you moved by hand goes there automatically next time

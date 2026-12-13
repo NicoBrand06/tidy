@@ -8,8 +8,10 @@ from pathlib import Path
 
 from tidy.demo import make_demo_folder
 from tidy.mover import run_plan
-from tidy.planner import Plan, build_plan
-from tidy.rules import EXAMPLE_RULES, RulesError, find_rules_file, load_rules, make_personal_rules
+from tidy.menu import choose
+from tidy.planner import DUPLICATES_DEST, Plan, build_plan, change_destination
+from tidy.rules import (EXAMPLE_RULES, RulesError, check_dest, find_rules_file, load_rules,
+                        make_personal_rules)
 from tidy.undo import UndoError, find_last_run, read_log, undo_run
 
 
@@ -91,10 +93,10 @@ def undo_command(folder: Path, yes: bool, ask) -> int:
     return 0
 
 
-def main(argv=None, ask=input) -> int:
+def main(argv=None, ask=input, pick=None) -> int:
     """Run Tidy, turning common problems into plain-English messages."""
     try:
-        return _main(argv, ask)
+        return _main(argv, ask, pick)
     except PermissionError as error:
         print(
             f"tidy: macOS didn't allow access to {error.filename}.\n"
@@ -195,50 +197,145 @@ def demo_command(where: str) -> int:
 
 
 WELCOME = """\
-Tidy sorts a messy folder into tidy subfolders, using simple rules.
-  - It shows you the plan first and asks before moving anything.
+Tidy sorts a messy folder into subfolders. There's nothing to set up.
+  - It shows you the plan first, and you can change anything before it moves.
   - It never deletes or overwrites a file. Duplicates go to _to_delete/ for you to check.
   - Every move is logged, so `tidy undo` can put everything back.
 """
 
+# The usual messy places, offered first. Only the ones that exist are listed.
+HOME_FOLDERS = ["Downloads", "Desktop", "Documents"]
+PRACTICE = "Practice folder (fake files, safe to try)"
+ANOTHER = "Another folder... (type or drag one in)"
 
-def guided(ask) -> int:
-    """`tidy` with nothing after it: ask a few questions instead of needing commands."""
+
+def pick_folder(pick, ask):
+    """Ask which folder to tidy, from a list. Returns a folder, or None to stop."""
+    home = Path("~").expanduser()
+    folders = [home / name for name in HOME_FOLDERS if (home / name).is_dir()]
+    options = [folder.name for folder in folders] + [PRACTICE, ANOTHER]
+
+    choice = pick("Which folder should I tidy?", options)
+    if choice is None:
+        return None
+    if choice < len(folders):
+        return folders[choice].resolve()
+    if options[choice] == PRACTICE:
+        practice = Path(DEMO_FOLDER).expanduser()
+        if not (practice.is_dir() and any(practice.iterdir())):
+            demo_command(DEMO_FOLDER)
+        return practice.resolve()
+    while True:
+        typed = clean_dragged_path(ask(
+            "Type the folder's path, or drag it here from Finder (or just Enter to go back): "))
+        if not typed:
+            return pick_folder(pick, ask)  # back to the list
+        folder = resolve_folder(typed)
+        if folder is not None:
+            return folder
+
+
+def change_a_file(plan: Plan, rules, pick, ask) -> None:
+    """Let the person send one file somewhere else (or nowhere) before anything moves."""
+    planned = sorted(
+        ((file, dest) for dest, files in plan.items() for file in files),
+        key=lambda pair: pair[0].name.lower(),
+    )
+    choice = pick("Which file?", [f"{file.name}  ->  {dest}/" for file, dest in planned])
+    if choice is None:
+        return
+    file, current = planned[choice]
+
+    # Every folder Tidy knows about, except where it's already going.
+    known = set(plan) | {rule.dest for rule in rules.rules} | {rules.fallback}
+    known -= {current, DUPLICATES_DEST}
+    folders = sorted(known, key=lambda dest: (dest.startswith("_"), dest.lower()))  # _to_delete last
+    new_folder, leave_it = "A new folder... (type its name)", "Leave it where it is (don't move it)"
+    options = [f"{dest}/" for dest in folders] + [new_folder, leave_it]
+
+    print()
+    choice = pick(f"Where should {file.name} go?", options)
+    if choice is None:
+        return
+    if options[choice] == leave_it:
+        change_destination(plan, file, None)
+        print(f"OK: {file.name} will stay where it is.\n")
+        return
+    if options[choice] == new_folder:
+        name = ask("Name the new folder (like School/Spring or Photos): ").strip().strip("/")
+        if not name:
+            print("No name given, so nothing changed.\n")
+            return
+        try:
+            check_dest(name, "That name")
+        except RulesError as error:
+            print(f"tidy: {error}\n")
+            return
+        dest = name
+    else:
+        dest = folders[choice]
+    change_destination(plan, file, dest)
+    print(f"OK: {file.name} will go to {dest}/\n")
+
+
+def guided(ask, pick=None) -> int:
+    """`tidy` with nothing after it: pick and correct with the arrow keys, no commands."""
+    if pick is None:
+        def pick(title, options):
+            return choose(title, options, ask)
+
     print(WELCOME)
     try:
-        answer = ask(
-            "Which folder should I tidy?\n"
-            "  Press Enter for Downloads,\n"
-            "  type demo to practice on a folder of fake files,\n"
-            "  or drag a folder here from Finder: "
-        )
+        folder = pick_folder(pick, ask)
+        if folder is None:
+            print("Cancelled. Nothing was moved.")
+            return 1
+        rules = load_rules(find_rules_file(None, Path.cwd()))
+        plan = build_plan(folder, rules)
+        print()
+        print(format_plan(folder, plan, rules.fallback))
+        if plan.total() == 0:
+            return 0
+
+        while True:
+            print()
+            total = plan.total()
+            choice = pick("What next?", [
+                f"Looks good: move {plural(total, 'file')}",
+                "Change where a file goes",
+                "Cancel (nothing moves)",
+            ])
+            if choice == 1:
+                print()
+                change_a_file(plan, rules, pick, ask)
+                print(format_plan(folder, plan, rules.fallback))
+                if plan.total() == 0:
+                    print("\nNothing left to move.")
+                    return 0
+                continue
+            if choice != 0:
+                print("Cancelled. Nothing was moved.")
+                return 1
+            break
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled. Nothing was moved.")
         return 1
-    choice = clean_dragged_path(answer)
-    if choice.lower() == "demo":
-        choice = DEMO_FOLDER
-        practice = Path(choice).expanduser()
-        if not (practice.is_dir() and any(practice.iterdir())):
-            print()
-            demo_command(choice)
-    folder = resolve_folder(choice or "~/Downloads")
-    if folder is None:
+    except RulesError as error:
+        print(f"tidy: {error}", file=sys.stderr)
         return 2
 
     print()
-    status = organize(folder, None, preview=False, yes=False, ask=ask)
-    if status == 0:
-        print(f"\nChanged your mind? Run:  tidy undo {shlex.quote(str(folder))}")
-        print("Want different folders? Run:  tidy rules")
-    return status
+    print(format_result(run_plan(folder, plan)))
+    print(f"\nChanged your mind? Run:  tidy undo {shlex.quote(str(folder))}")
+    print("Want Tidy to sort things differently every time? Run:  tidy rules")
+    return 0
 
 
-def _main(argv, ask) -> int:
+def _main(argv, ask, pick=None) -> int:
     if argv is None:
         argv = sys.argv[1:]
     if not argv:
-        return guided(ask)
+        return guided(ask, pick)
 
     parser = argparse.ArgumentParser(
         prog="tidy",

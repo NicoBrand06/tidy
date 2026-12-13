@@ -2,7 +2,7 @@
 
 **A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
 
-> Status: v1 complete: `plan`, `run`, `undo`, duplicate detection, and a one-line installer, with 75+ automated tests.
+> Status: v1 complete: `plan`, `run`, `undo`, duplicate detection, a one-line installer, and an arrow-key guided mode, with 90+ automated tests.
 
 ## Install (one line)
 
@@ -12,7 +12,18 @@ Open Terminal, paste this, and press Return:
 curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
 ```
 
-Then type `tidy`. It asks which folder to clean up (Enter for Downloads, `demo` to practice on fake files, or drag in any folder), shows you the plan, and asks before moving anything.
+Then type `tidy`. You don't need to type any paths or write any rules:
+
+```text
+Which folder should I tidy?  (↑/↓ to move, Enter to choose, q to go back)
+ › Downloads
+   Desktop
+   Documents
+   Practice folder (fake files, safe to try)
+   Another folder... (type or drag one in)
+```
+
+Tidy sorts everything into sensible folders on its own (School, Career/Resumes, Images, Videos, Spreadsheets, and so on) and shows you the plan. If something's in the wrong place, pick **Change where a file goes**, choose the file and its new home with the arrow keys, and keep fixing until it looks right. Nothing moves until you pick **Looks good**.
 
 Needs Python 3.9+, which most Macs already have. Running the line again updates Tidy. [What the installer does](#what-the-installer-does)
 
@@ -79,11 +90,13 @@ School/  (4 files)
     Lecture 5 - Lean Basics.pdf
     Syllabus Fall.pdf
 
-Misc/  (2 files)
+Spreadsheets/  (1 file)
     budget.xlsx
+
+Misc/  (1 file)
     mystery-file.abc
 
-Total: 20 files would go into 9 folders.
+Total: 20 files would go into 10 folders.
 3 duplicates would be moved (never deleted) to _to_delete/duplicates/ for you to review.
 
 $ tidy run ~/tidy-demo
@@ -104,7 +117,7 @@ Notice `Resume_v2_draft.docx` was **not** flagged: it has different contents, so
 
 | Command | What it does |
 |---|---|
-| `tidy` | Guided cleanup: asks which folder, previews, asks before moving |
+| `tidy` | Guided cleanup: pick a folder with the arrow keys, fix anything in the plan, then move |
 | `tidy plan [folder]` | Preview only; moves nothing (default folder: `~/Downloads`) |
 | `tidy run [folder]` | Moves files after you confirm |
 | `tidy undo [folder]` | Reverses the last run; run it again to step back further |
@@ -151,6 +164,7 @@ python3 -m pytest                      # builds fake folders; never touches your
 | `tidy/mover.py` | Moves files safely and writes the log |
 | `tidy/undo.py` | Reverses a run from its log |
 | `tidy/cli.py` | The command line, guided mode, and messages |
+| `tidy/menu.py` | Arrow-key menus in Terminal (falls back to a numbered list) |
 | `tidy/demo.py` | Makes the practice folder for `tidy demo` |
 | `install.sh` + `pyproject.toml` | The one-line installer and the packaging it uses |
 
