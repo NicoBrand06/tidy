@@ -1,18 +1,41 @@
 # Tidy
 
-**A safe command-line tool that organizes messy folders like Downloads, using simple rules, without ever deleting a file.**
+**Cleans up a messy Downloads folder in about a minute, safely. It never deletes a file, and one command undoes everything.**
 
-> Status: v1 complete: `plan`, `run`, `undo`, duplicate detection, a one-line installer, and an arrow-key guided mode, with 90+ automated tests.
+> Built by Nico, a Cal Poly Industrial Technology student, as a portfolio project in product management and Python. v1 is complete, with 90+ automated tests.
 
-## Install (one line)
+## Try it on a Mac (3 steps)
 
-Open Terminal, paste this, and press Return:
+1. Copy this line. On GitHub, use the copy button that appears on the right of the box:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
-```
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
+   ```
 
-Then type `tidy`. You don't need to type any paths or write any rules:
+2. Open Terminal: press **Cmd+Space**, type **Terminal**, press **Return**.
+3. Paste with **Cmd+V** and press **Return**. When it asks **Try Tidy now?**, type **y**.
+
+After that, you open Tidy like any other app: press **Cmd+Space**, type **Tidy**, press **Return**. You can also drag it from your Applications folder to the Dock.
+
+Tidy needs Python 3.9 or newer, which most Macs already have. If yours doesn't, the installer tells you how to get it. Pasting the line again updates Tidy.
+
+## The problem
+
+My Downloads folder reached **145 loose files**. There were lecture PDFs, more than 10 versions of my resume, duplicate downloads, and about 1 GB of old installers. I sorted it by hand once, and it filled up again within weeks.
+
+The real cost isn't disk space. It's time and stress. Finding one file means scrolling through everything, and cleaning up feels risky because you might throw away something you still need. Because cleaning up feels risky, people put it off and the mess keeps growing.
+
+**Who it's for:** students, professionals, and anyone whose files end up scattered. They aren't developers, so cleaning up has to be fast and has to feel safe. [Full problem statement](PROBLEM.md)
+
+## How Tidy solves it
+
+Tidy turns cleaning up into something you can review before anything happens.
+
+1. **Pick a folder** with the arrow keys. Nothing to type, nothing to set up.
+2. **Tidy suggests a home for every file**, such as School, Career/Resumes, Images, or Spreadsheets. Exact duplicates go to a review folder.
+3. **Fix anything that looks wrong**: pick a file, pick its new folder. Nothing has moved yet.
+4. **Pick "Looks good".** Every move is written to a log as it happens.
+5. **Changed your mind?** Run `tidy undo` and every file goes back where it was.
 
 ```text
 Which folder should I tidy?  (↑/↓ to move, Enter to choose, q to go back)
@@ -23,31 +46,73 @@ Which folder should I tidy?  (↑/↓ to move, Enter to choose, q to go back)
    Another folder... (type or drag one in)
 ```
 
-Tidy sorts everything into sensible folders on its own (School, Career/Resumes, Images, Videos, Spreadsheets, and so on) and shows you the plan. If something's in the wrong place, pick **Change where a file goes**, choose the file and its new home with the arrow keys, and keep fixing until it looks right. Nothing moves until you pick **Looks good**.
+```text
+What next?  (↑/↓ to move, Enter to choose, q to go back)
+ › Looks good: move 20 files
+   Change where a file goes
+   Cancel (nothing moves)
+```
 
-Needs Python 3.9+, which most Macs already have. Running the line again updates Tidy. [What the installer does](#what-the-installer-does)
+## What Tidy promises
 
-## The problem
+These rules are built into the code, and tests check them:
 
-Downloads folders quietly fill up with loose files: lecture PDFs, ten versions of a resume, duplicate downloads, old installers. Mine hit about 145 files. I sorted it by hand once, and it refilled within weeks. Finding anything means scrolling, and cleaning up feels risky because you might throw away something you need.
+- **It never deletes.** There's no delete code in Tidy, and a test fails if anyone adds some. "Cleanup" means moving files to `_to_delete/` for you to review.
+- **It never overwrites.** If a file with the same name is already there, Tidy skips it and tells you.
+- **Every move is logged** as it happens, so `tidy undo` can reverse a run even if it was interrupted.
+- **Duplicates are exact copies only.** Tidy compares file contents, not names. `Resume_v2.docx` isn't a duplicate of `Resume.docx` unless every byte matches. The copy with the cleanest name stays where it is.
 
-Full problem statement: [PROBLEM.md](PROBLEM.md)
+## Key product decisions
 
-## Who it's for
+| Decision | Why |
+|---|---|
+| Preview first, and ask before moving | People won't trust a tool that moves their files without showing them first. |
+| Never delete; review in `_to_delete/` | Losing one important file costs more than the clutter Tidy saves. |
+| Suggest, then let people correct | Sorting rules will always guess wrong sometimes. A quick fix keeps people's trust; making them edit a rules file doesn't. |
+| Arrow-key menus, no typed paths | Typing a folder path is where non-developers make the most mistakes. |
+| One-line install plus a Mac app | Cloning a repo and setting up Python was where most people would give up. |
+| Command line before a GUI | It proved the core loop (plan, run, undo) with the least to build. A GUI is on the roadmap. |
 
-Students, professionals, and anyone whose files end up scattered and hard to navigate.
+Every decision, with the alternatives considered: [docs/decisions.md](docs/decisions.md)
 
-## How Tidy works
+## How I'll know it works
 
-1. **Rules say where files go.** A short YAML file, such as "anything with 'resume' in the name goes to `Career/Resumes`". Tidy ships with [example rules](tidy/example-rules.yaml); `tidy rules` gives you your own copy to edit.
-2. **Preview first.** `tidy plan` shows where every file would go. Nothing changes.
-3. **Run it.** `tidy run` moves the files. It never overwrites; if a file already exists, it skips it and tells you.
-4. **Undo anytime.** Every run is logged, and `tidy undo` puts everything back.
-5. **Never delete.** Duplicates and junk go to `_to_delete/` for you to review. Tidy never deletes anything.
+- **No more scrolling:** after a weekly run, about 20 loose files or fewer are left.
+- **Nothing lost:** every run ends with the same number of files, just in new places.
+- **Undo always works:** `tidy undo` restores every file, every time. Tests check this on generated fake folders.
+- **Easy to start:** a new user gets from the GitHub page to their first preview in under 2 minutes.
 
-## See it in action
+## Scope
 
-A real run on the included demo folder (20 messy files, including exact duplicates):
+| Shipped (v1) | Next |
+|---|---|
+| Guided mode with arrow-key menus | Remember corrections for next time |
+| Built-in sorting with no setup, plus custom rules | Watch mode: file new downloads automatically |
+| Preview, confirm, move; never overwrite | Scheduled weekly runs |
+| Move log and `tidy undo` | Stats ("you cleared 120 files") |
+| Duplicate detection by file contents | Simple GUI |
+| One-line installer and a clickable Mac app | |
+
+## How it was built
+
+I built Tidy in small steps. Each step was planned, tested, and committed before the next one started: [roadmap](docs/roadmap.md), [step plans](docs/plans/). Tests always run on generated fake folders and never touch real files.
+
+<details>
+<summary>Command reference and a full example run</summary>
+
+| Command | What it does |
+|---|---|
+| `tidy` | Guided cleanup: pick a folder with the arrow keys, fix anything in the plan, then move |
+| `tidy plan [folder]` | Preview only; moves nothing (default folder: `~/Downloads`) |
+| `tidy run [folder]` | Moves files after you confirm |
+| `tidy undo [folder]` | Reverses the last run; run it again to step back further |
+| `tidy rules` | Makes your own rules file at `~/.tidy/rules.yaml` and shows where it is |
+| `tidy demo` | Makes a practice folder of fake messy files at `~/tidy-demo` |
+
+
+**Your own rules.** Each rule is a name pattern and a destination folder, and the first rule that matches wins. Tidy uses `~/.tidy/rules.yaml` if you have one, and otherwise its [built-in rules](tidy/example-rules.yaml).
+
+A real run on the practice folder (20 messy files, including exact duplicates):
 
 ```text
 $ tidy plan ~/tidy-demo
@@ -111,40 +176,25 @@ Put back 20 files.
 Folders Tidy created are left in place; it never deletes anything.
 ```
 
-Notice `Resume_v2_draft.docx` was **not** flagged: it has different contents, so it's a different version, not a duplicate.
+</details>
 
-## Commands
-
-| Command | What it does |
-|---|---|
-| `tidy` | Guided cleanup: pick a folder with the arrow keys, fix anything in the plan, then move |
-| `tidy plan [folder]` | Preview only; moves nothing (default folder: `~/Downloads`) |
-| `tidy run [folder]` | Moves files after you confirm |
-| `tidy undo [folder]` | Reverses the last run; run it again to step back further |
-| `tidy rules` | Makes your own rules file at `~/.tidy/rules.yaml` and shows where it is |
-| `tidy demo` | Makes a practice folder of fake messy files at `~/tidy-demo` |
-
-**Your rules.** Each rule is a name pattern and a destination; the first match wins. Tidy uses `~/.tidy/rules.yaml` if you have one, otherwise its example rules.
-
-**What Tidy promises**
-- **Never deletes.** There is no delete code in Tidy, and a test fails if any is added.
-- **Never overwrites.** If a file with the same name is already there, Tidy skips it and tells you.
-- **Logs every move** to `.tidy/logs/` inside the folder, saved after each move.
-- **Duplicates** (byte-for-byte identical, whatever the name) are moved to `_to_delete/duplicates/`. The cleanest name is kept (`Resume.pdf` beats `Resume (1).pdf`); if tied, the oldest. Both files are re-checked right before the move, and `DUPLICATES-LOG.txt` records what each one is a copy of. [Details](docs/plans/step-4-plan.md)
-
-### What the installer does
+<details>
+<summary>What the installer does</summary>
 
 [install.sh](install.sh) is short and commented. It:
 
-1. Checks for Python 3.9+ (on a Mac, if it's missing, it tells you how to get Apple's developer tools).
-2. Makes a private Python space in `~/.tidy/venv` and installs Tidy there, so nothing touches your system Python.
+1. Checks for Python 3.9 or newer. On a Mac where it's missing, it tells you how to get Apple's developer tools.
+2. Makes a private Python environment in `~/.tidy/venv` and installs Tidy into it, so nothing touches your system Python.
 3. Adds the `tidy` command to `~/.local/bin`. If something else already has that name, it stops instead of replacing it.
-4. Adds `~/.local/bin` to your PATH by appending one line to `~/.zshrc`, only if it isn't already there.
-5. Asks if you want to try Tidy now.
+4. Adds `~/.local/bin` to your PATH by appending one line to `~/.zshrc`, and only if that line isn't there already.
+5. On a Mac, makes the Tidy app in `~/Applications`. It's built on your own Mac rather than downloaded, so macOS doesn't block it as "from an unidentified developer".
+6. Asks if you want to try Tidy now.
 
-It never deletes or overwrites anything. To remove Tidy, delete the `~/.tidy` folder and `~/.local/bin/tidy`.
+It never deletes or overwrites anything. To remove Tidy, delete `~/.tidy`, `~/.local/bin/tidy`, and `~/Applications/Tidy.app`.
+</details>
 
-## For developers
+<details>
+<summary>For developers</summary>
 
 ```bash
 git clone https://github.com/NicoBrand06/tidy.git && cd tidy
@@ -153,8 +203,6 @@ pip install --upgrade pip              # editable installs need a recent pip
 pip install -e . -r requirements.txt   # Tidy (as the `tidy` command), PyYAML, pytest
 python3 -m pytest                      # builds fake folders; never touches your real files
 ```
-
-## How it's built
 
 | File | Job |
 |---|---|
@@ -166,29 +214,6 @@ python3 -m pytest                      # builds fake folders; never touches your
 | `tidy/cli.py` | The command line, guided mode, and messages |
 | `tidy/menu.py` | Arrow-key menus in Terminal (falls back to a numbered list) |
 | `tidy/demo.py` | Makes the practice folder for `tidy demo` |
-| `install.sh` + `pyproject.toml` | The one-line installer and the packaging it uses |
+| `install.sh` + `pyproject.toml` | The one-line installer (and Mac app) and the packaging it uses |
 
-Each step was planned before it was built; the plans are in [docs/plans/](docs/plans/).
-
-## Scope
-
-| v1 (MVP) | Later |
-|---|---|
-| Rules file (YAML), first match wins | Watch mode for new downloads |
-| `tidy plan`: dry-run preview | Scheduled runs |
-| `tidy run`: move, never overwrite | Stats |
-| JSON move log and `tidy undo` | Simple GUI |
-| Duplicates flagged to `_to_delete/duplicates/` | |
-| Unmatched files go to `Misc/` | |
-
-See [docs/roadmap.md](docs/roadmap.md) for the step-by-step plan and [docs/decisions.md](docs/decisions.md) for the reasoning behind each choice.
-
-## How we'll know it works
-
-- After a weekly run, about 20 loose files or fewer remain.
-- Nothing is ever lost, deleted, or overwritten.
-- Undo always restores every file.
-
-## About
-
-Built by Nico, a Cal Poly Industrial Technology student, as a portfolio project in product thinking and Python.
+</details>

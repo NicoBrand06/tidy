@@ -9,7 +9,9 @@
 #   3. Adds a `tidy` command in ~/.local/bin (never replaces anything already there).
 #   4. Makes sure ~/.local/bin is on your PATH (only ever ADDS one line to your shell's
 #      startup file, and only if it isn't there already).
-#   5. Offers to start Tidy right away.
+#   5. On a Mac, adds a Tidy app to ~/Applications, so next time you can open Tidy
+#      by clicking it (or Cmd+Space, "Tidy"). It opens Terminal with Tidy running.
+#   6. Offers to start Tidy right away.
 #
 # It deletes nothing and overwrites none of your files. Running it again updates Tidy.
 #
@@ -17,6 +19,7 @@
 #   TIDY_SOURCE  what pip installs (default: the main branch on GitHub)
 #   TIDY_HOME    where Tidy lives (default: ~/.tidy)
 #   TIDY_BIN     where the `tidy` command goes (default: ~/.local/bin)
+#   TIDY_APPS    where the Tidy app goes (default: ~/Applications, Mac only)
 
 # Everything is inside main(), which runs on the last line. If the download is cut
 # off halfway, bash never reaches that line, so a half-script can't run.
@@ -86,15 +89,30 @@ main() {
       ;;
   esac
 
+  # 5. A clickable Tidy app (Mac). Made here on your Mac rather than downloaded,
+  # so macOS doesn't block it as "from an unidentified developer".
+  local apps="${TIDY_APPS:-}"
+  if [ -z "$apps" ] && [ "$(uname)" = "Darwin" ]; then
+    apps="$HOME/Applications"
+  fi
+  local made_app=no
+  if [ -n "$apps" ]; then
+    make_app "$apps/Tidy.app" "$home/Tidy.command" "$venv/bin/tidy" && made_app=yes
+  fi
+
   say ""
   say "Tidy is installed."
+  if [ "$made_app" = yes ]; then
+    say "Next time, just open the Tidy app: press Cmd+Space, type Tidy, press Return."
+    say "(It's in $apps. You can drag it to your Dock.)"
+  fi
   if [ "$needs_new_window" = yes ]; then
     say "Open a new Terminal window, then type:  tidy"
   else
     say "Type  tidy  any time to tidy a folder."
   fi
 
-  # 5. Offer to start now. The script itself arrives through a pipe, so questions
+  # 6. Offer to start now. The script itself arrives through a pipe, so questions
   # are read from the keyboard (/dev/tty) instead.
   if { : < /dev/tty; } 2>/dev/null; then
     local answer=""
@@ -110,6 +128,52 @@ main() {
 }
 
 say() { printf '%s\n' "$*"; }
+
+# Makes Tidy.app: a tiny app that opens Terminal and runs Tidy in it.
+# Leaves an existing Tidy.app or Tidy.command alone (never overwrites).
+make_app() {
+  local app="$1" script="$2" tidy="$3"
+
+  # What Terminal runs: Tidy, then waits so the window doesn't vanish.
+  if [ ! -e "$script" ]; then
+    cat > "$script" <<SCRIPT
+#!/bin/bash
+# Opened by the Tidy app. Made by the Tidy installer.
+clear
+"$tidy"
+echo
+read -n 1 -s -r -p "Done. Press any key to close this window."
+SCRIPT
+    chmod +x "$script"
+  fi
+
+  if [ -e "$app" ]; then
+    say "  $app already exists, so I left it alone."
+    return 0
+  fi
+  mkdir -p "$app/Contents/MacOS"
+  cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Tidy</string>
+  <key>CFBundleDisplayName</key><string>Tidy</string>
+  <key>CFBundleIdentifier</key><string>io.github.nicobrand06.tidy</string>
+  <key>CFBundleExecutable</key><string>Tidy</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+</dict>
+</plist>
+PLIST
+  cat > "$app/Contents/MacOS/Tidy" <<LAUNCH
+#!/bin/bash
+# Opens Terminal and runs Tidy in it.
+exec open -a Terminal "$script"
+LAUNCH
+  chmod +x "$app/Contents/MacOS/Tidy"
+  say "  Added the Tidy app: $app"
+}
 
 # Prints the first Python that is 3.9 or newer.
 find_python() {
