@@ -15,7 +15,7 @@
 2. Open Terminal: press **Cmd+Space**, type **Terminal**, press **Return**.
 3. Paste with **Cmd+V** and press **Return**. When it asks **Try Tidy now?**, type **y**.
 
-That's the only time you need Terminal. From then on, open Tidy like any other app: press **Cmd+Space**, type **Tidy**, press **Return**, or drag it from your Applications folder to the Dock. It opens in your web browser, where you pick a folder, check the plan, and press **Tidy up**.
+That's the only time you need Terminal. From then on, open Tidy like any other app: press **Cmd+Space**, type **Tidy**, press **Return**, or drag it from your Applications folder to the Dock. It opens in your web browser, where you pick a folder, check the plan, and press **Tidy up**. The first time, your Mac asks whether Terminal can access the folder: click **Allow**.
 
 Tidy needs Python 3.9 or newer, which most Macs already have. If yours doesn't, the installer tells you how to get it. Pasting the line again updates Tidy.
 
@@ -182,7 +182,7 @@ Folders Tidy created are left in place; it never deletes anything.
 2. Makes a private Python environment in `~/.tidy/venv` and installs Tidy into it, so nothing touches your system Python.
 3. Adds the `tidy` command to `~/.local/bin`. If something else already has that name, it stops instead of replacing it.
 4. Adds `~/.local/bin` to your PATH by appending one line to `~/.zshrc`, and only if that line isn't there already.
-5. On a Mac, makes the Tidy app in `~/Applications`. Clicking it opens Tidy in your browser. It's built on your own Mac rather than downloaded, so macOS doesn't block it as "from an unidentified developer".
+5. On a Mac, makes the Tidy app in `~/Applications` (or updates the one it made before). Clicking it opens a small Terminal window that runs Tidy and opens the page in your browser. Going through Terminal is what makes macOS ask "Allow access to Downloads?"; a background app gets refused without being asked. It's built on your own Mac rather than downloaded, so macOS doesn't block it as "from an unidentified developer".
 6. Asks if you want to open Tidy now.
 
 It never deletes or overwrites anything. To remove Tidy, delete `~/.tidy`, `~/.local/bin/tidy`, and `~/Applications/Tidy.app`.

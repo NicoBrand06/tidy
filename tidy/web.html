@@ -137,6 +137,13 @@
   ul.skipped { color: var(--ink-soft); font-size: 15px; padding-left: 20px; }
 
   .error { background: var(--flag-soft); color: var(--flag); border-radius: 14px; padding: 14px 18px; margin-bottom: 24px; font-weight: 500; }
+  .error p { margin: 0; }
+  .error.help { background: var(--paper); color: var(--ink); border: 2px solid var(--manila); padding: 20px 22px; }
+  .error.help .error-title { font-size: 20px; font-weight: 700; }
+  .error.help ol { margin: 10px 0 0; padding-left: 22px; color: var(--ink-soft); }
+  .error.help .actions { margin-top: 16px; }
+  .go.small { font-size: 16px; padding: 11px 20px; }
+  .plain.small { font-size: 16px; padding: 9px 18px; }
   [hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -244,13 +251,34 @@ async function api(path, body) {
   });
   let data = {};
   try { data = await response.json(); } catch (e) { /* handled below */ }
-  if (!response.ok) throw new Error(data.error || "Tidy stopped responding. Open the Tidy app again.");
+  if (!response.ok) {
+    const error = new Error(data.error || "Tidy stopped responding. Open the Tidy app again.");
+    error.data = data;
+    throw error;
+  }
   return data;
 }
 
 function showError(error) {
-  $("error").textContent = error ? (error.message || String(error)) : "";
-  $("error").hidden = !error;
+  const box = $("error");
+  box.replaceChildren();
+  box.hidden = !error;
+  if (!error) return;
+  box.append(el("p", { className: "error-title" }, error.message || String(error)));
+  const info = error.data || {};
+  if (info.permission) {
+    // macOS hasn't allowed Tidy into this folder: walk them through it, one click at a time.
+    box.classList.add("help");
+    box.append(el("ol", {}, ...info.steps.map((step) => el("li", {}, step))));
+    const open = el("button", { className: "go small", type: "button" }, "Open Privacy Settings");
+    open.addEventListener("click", () => api("/api/open-settings").catch(showError));
+    const retry = el("button", { className: "plain small", type: "button" }, "Try again");
+    retry.addEventListener("click", () => $("preview").click());
+    box.append(el("div", { className: "actions" }, open, retry));
+  } else {
+    box.classList.remove("help");
+  }
+  box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function show(step) {

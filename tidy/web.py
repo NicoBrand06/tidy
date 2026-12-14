@@ -17,6 +17,7 @@ Safety for the server itself:
 import json
 import secrets
 import socket
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -144,6 +145,32 @@ def _plan(folder: Path, request: dict):
     return build_plan(folder, rules, find_dupes=bool(request.get("duplicates", True))), rules
 
 
+# macOS's own link to System Settings > Privacy & Security > Files & Folders.
+FILES_AND_FOLDERS = "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+
+
+def permission_help(path) -> dict:
+    """What the page shows when macOS hasn't allowed Tidy into a folder yet."""
+    name = Path(path).name if path else "that folder"
+    return {
+        "error": f"Your Mac hasn't let Tidy into {name} yet.",
+        "permission": True,
+        "steps": [
+            "Click Open Privacy Settings below.",
+            f"Under Files & Folders, find Terminal and turn on {name}.",
+            "Come back here and click Try again.",
+        ],
+    }
+
+
+def open_privacy_settings() -> bool:
+    """Open the Files & Folders page of System Settings (Mac only). Changes nothing by itself."""
+    if sys.platform != "darwin":
+        return False
+    subprocess.run(["open", FILES_AND_FOLDERS], check=False)
+    return True
+
+
 ROUTES = {
     "/api/folders": api_folders,
     "/api/plan": api_plan,
@@ -187,6 +214,8 @@ def make_handler(token: str, allowed_hosts: List[str], on_activity, on_quit):
                     self.headers.get("X-Tidy-Token", ""), token):
                 return self._json(403, {"error": "Not allowed."})
             on_activity()
+            if self.path == "/api/open-settings":
+                return self._json(200, {"opened": open_privacy_settings()})
             if self.path == "/api/quit":
                 self._json(200, {"ok": True})
                 return on_quit()
@@ -205,9 +234,7 @@ def make_handler(token: str, allowed_hosts: List[str], on_activity, on_quit):
             except ApiError as error:
                 self._json(400, {"error": str(error)})
             except PermissionError as error:
-                self._json(400, {"error": (
-                    f"Your Mac didn't let Tidy open {error.filename or 'that folder'}. Open System Settings > "
-                    "Privacy & Security > Files and Folders, allow Tidy (or Terminal), and try again.")})
+                self._json(403, permission_help(error.filename))
 
     return Handler
 

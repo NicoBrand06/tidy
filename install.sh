@@ -9,8 +9,9 @@
 #   3. Adds a `tidy` command in ~/.local/bin (never replaces anything already there).
 #   4. Makes sure ~/.local/bin is on your PATH (only ever ADDS one line to your shell's
 #      startup file, and only if it isn't there already).
-#   5. On a Mac, adds a Tidy app to ~/Applications. Clicking it (or Cmd+Space, "Tidy")
-#      opens Tidy in your web browser: pick a folder, check the plan, press Tidy up.
+#   5. On a Mac, adds a Tidy app to ~/Applications (or updates the one it made before).
+#      Clicking it (or Cmd+Space, "Tidy") opens Tidy in your web browser: pick a
+#      folder, check the plan, press Tidy up.
 #   6. Offers to start Tidy right away.
 #
 # It deletes nothing and overwrites none of your files. Running it again updates Tidy.
@@ -98,7 +99,7 @@ main() {
   fi
   local made_app=no
   if [ -n "$apps" ]; then
-    make_app "$apps/Tidy.app" "$venv/bin/tidy" "$home/web.log" && made_app=yes
+    make_app "$apps/Tidy.app" "$venv/bin/tidy" "$home/Tidy.command" && made_app=yes
   fi
 
   say ""
@@ -135,38 +136,65 @@ main() {
 
 say() { printf '%s\n' "$*"; }
 
-# Makes Tidy.app: a tiny app that starts Tidy's page in your web browser.
-# Leaves an existing Tidy.app alone (never overwrites).
+# Makes Tidy.app: a tiny app that opens Tidy's page in your web browser.
+#
+# Why it goes through Terminal: macOS only asks "Allow access to Downloads?" for
+# apps it can show a window for. A tiny app made by a script runs in the
+# background, so macOS quietly says no and never asks. Terminal is a real app,
+# so macOS asks properly. Terminal shows a small "Tidy is running" window.
+#
+# An existing Tidy.app is left alone, unless it's one this installer made
+# (it has Tidy's own ID inside), which gets updated.
 make_app() {
-  local app="$1" tidy="$2" log="$3"
-  if [ -e "$app" ]; then
-    say "  $app already exists, so I left it alone."
-    return 0
+  local app="$1" tidy="$2" script="$3"
+  local id="io.github.nicobrand06.tidy"
+
+  if [ -e "$app" ] && ! grep -qs "$id" "$app/Contents/Info.plist"; then
+    say "  $app already exists and isn't Tidy's, so I left it alone."
+    return 1
   fi
+
+  # What Terminal runs. It lives in Tidy's own folder, so it's always rewritten.
+  cat > "$script" <<SCRIPT
+#!/bin/bash
+# Opened by the Tidy app. Made by the Tidy installer.
+clear
+printf '\n  Tidy is open in your web browser.\n'
+printf '  Leave this window open while you tidy. When you are done, press "Close Tidy" on the page.\n\n'
+printf '  If your Mac asks whether Terminal can access a folder, click Allow:\n'
+printf '  that is how Tidy is allowed to sort it.\n\n'
+"$tidy" web > /dev/null
+printf '  Tidy has closed. You can close this window.\n'
+SCRIPT
+  chmod +x "$script"
+
+  local verb="Added"
+  [ -e "$app" ] && verb="Updated"
   mkdir -p "$app/Contents/MacOS"
-  cat > "$app/Contents/Info.plist" <<'PLIST'
+  cat > "$app/Contents/Info.plist.new" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key><string>Tidy</string>
   <key>CFBundleDisplayName</key><string>Tidy</string>
-  <key>CFBundleIdentifier</key><string>io.github.nicobrand06.tidy</string>
+  <key>CFBundleIdentifier</key><string>$id</string>
   <key>CFBundleExecutable</key><string>Tidy</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
-  cat > "$app/Contents/MacOS/Tidy" <<LAUNCH
+  mv -f "$app/Contents/Info.plist.new" "$app/Contents/Info.plist"
+  cat > "$app/Contents/MacOS/Tidy.new" <<LAUNCH
 #!/bin/bash
-# Starts Tidy's page and opens it in your web browser. It stops by itself when
-# you press Done on the page, or after 30 minutes of not being used.
-exec "$tidy" web >> "$log" 2>&1
+# Opens Terminal, which starts Tidy and opens its page in your web browser.
+exec open -a Terminal "$script"
 LAUNCH
-  chmod +x "$app/Contents/MacOS/Tidy"
-  say "  Added the Tidy app: $app"
+  chmod +x "$app/Contents/MacOS/Tidy.new"
+  mv -f "$app/Contents/MacOS/Tidy.new" "$app/Contents/MacOS/Tidy"
+  say "  $verb the Tidy app: $app"
 }
 
 # Prints the first Python that is 3.9 or newer.

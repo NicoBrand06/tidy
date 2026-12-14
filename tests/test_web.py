@@ -147,3 +147,21 @@ def test_good_request_works_and_errors_are_friendly(server, home):
     assert status == 200 and data["folders"][0]["name"] == "Downloads"
     status, data = post(port, "/api/plan", {"folder": str(home / "nope")}, {"X-Tidy-Token": token})
     assert status == 400 and "Can't find" in data["error"]
+
+
+def test_mac_blocking_a_folder_gives_one_click_help(server, home, monkeypatch):
+    port, token = server
+
+    def blocked(*args, **kwargs):
+        raise PermissionError(1, "Operation not permitted", str(home / "Downloads"))
+
+    monkeypatch.setattr(web, "build_plan", blocked)
+    status, data = post(port, "/api/plan", {"folder": str(home / "Downloads")}, {"X-Tidy-Token": token})
+    assert status == 403 and data["permission"] is True
+    assert "Downloads" in data["error"] and any("Terminal" in step for step in data["steps"])
+
+
+def test_open_settings_needs_the_token(server):
+    port, _ = server
+    status, _ = post(port, "/api/open-settings", {}, {})
+    assert status == 403
