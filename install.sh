@@ -9,7 +9,10 @@
 #   3. Adds a `tidy` command in ~/.local/bin (never replaces anything already there).
 #   4. Makes sure ~/.local/bin is on your PATH (only ever ADDS one line to your shell's
 #      startup file, and only if it isn't there already).
-#   5. Offers to start Tidy right away.
+#   5. On a Mac, adds a Tidy app to ~/Applications (or updates the one it made before).
+#      Clicking it (or Cmd+Space, "Tidy") opens Tidy in your web browser: pick a
+#      folder, check the plan, press Tidy up.
+#   6. Offers to start Tidy right away.
 #
 # It deletes nothing and overwrites none of your files. Running it again updates Tidy.
 #
@@ -17,6 +20,7 @@
 #   TIDY_SOURCE  what pip installs (default: the main branch on GitHub)
 #   TIDY_HOME    where Tidy lives (default: ~/.tidy)
 #   TIDY_BIN     where the `tidy` command goes (default: ~/.local/bin)
+#   TIDY_APPS    where the Tidy app goes (default: ~/Applications, Mac only)
 
 # Everything is inside main(), which runs on the last line. If the download is cut
 # off halfway, bash never reaches that line, so a half-script can't run.
@@ -86,30 +90,112 @@ main() {
       ;;
   esac
 
-  say ""
-  say "Tidy is installed."
-  if [ "$needs_new_window" = yes ]; then
-    say "Open a new Terminal window, then type:  tidy"
-  else
-    say "Type  tidy  any time to tidy a folder."
+  # 5. A clickable Tidy app (Mac) that opens Tidy in the web browser. Made here on
+  # your Mac rather than downloaded, so macOS doesn't block it as "from an
+  # unidentified developer".
+  local apps="${TIDY_APPS:-}"
+  if [ -z "$apps" ] && [ "$(uname)" = "Darwin" ]; then
+    apps="$HOME/Applications"
+  fi
+  local made_app=no
+  if [ -n "$apps" ]; then
+    make_app "$apps/Tidy.app" "$venv/bin/tidy" "$home/Tidy.command" && made_app=yes
   fi
 
-  # 5. Offer to start now. The script itself arrives through a pipe, so questions
+  say ""
+  say "Tidy is installed."
+  if [ "$made_app" = yes ]; then
+    say "From now on, open the Tidy app: press Cmd+Space, type Tidy, press Return."
+    say "It opens in your web browser. (It's in $apps; you can drag it to your Dock.)"
+  fi
+  if [ "$needs_new_window" = yes ]; then
+    say "Prefer Terminal? Open a new window and type:  tidy"
+  else
+    say "Prefer Terminal? Type:  tidy"
+  fi
+
+  # 6. Offer to start now. The script itself arrives through a pipe, so questions
   # are read from the keyboard (/dev/tty) instead.
   if { : < /dev/tty; } 2>/dev/null; then
     local answer=""
-    printf "\nTry Tidy now? (y/n) " > /dev/tty
+    printf "\nOpen Tidy now? (y/n) " > /dev/tty
     read -r answer < /dev/tty || answer=""
     case "$answer" in
       y|Y|yes|YES|Yes)
         echo
-        "$command" < /dev/tty || true
+        if [ "$made_app" = yes ]; then
+          open "$apps/Tidy.app"
+          say "Tidy is opening in your web browser. You can close this Terminal window."
+        else
+          "$command" web < /dev/tty || true
+        fi
         ;;
     esac
   fi
 }
 
 say() { printf '%s\n' "$*"; }
+
+# Makes Tidy.app: a tiny app that opens Tidy's page in your web browser.
+#
+# Why it goes through Terminal: macOS only asks "Allow access to Downloads?" for
+# apps it can show a window for. A tiny app made by a script runs in the
+# background, so macOS quietly says no and never asks. Terminal is a real app,
+# so macOS asks properly. Terminal shows a small "Tidy is running" window.
+#
+# An existing Tidy.app is left alone, unless it's one this installer made
+# (it has Tidy's own ID inside), which gets updated.
+make_app() {
+  local app="$1" tidy="$2" script="$3"
+  local id="io.github.nicobrand06.tidy"
+
+  if [ -e "$app" ] && ! grep -qs "$id" "$app/Contents/Info.plist"; then
+    say "  $app already exists and isn't Tidy's, so I left it alone."
+    return 1
+  fi
+
+  # What Terminal runs. It lives in Tidy's own folder, so it's always rewritten.
+  cat > "$script" <<SCRIPT
+#!/bin/bash
+# Opened by the Tidy app. Made by the Tidy installer.
+clear
+printf '\n  Tidy is open in your web browser.\n'
+printf '  Leave this window open while you tidy. When you are done, press "Close Tidy" on the page.\n\n'
+printf '  If your Mac asks whether Terminal can access a folder, click Allow:\n'
+printf '  that is how Tidy is allowed to sort it.\n\n'
+"$tidy" web > /dev/null
+printf '  Tidy has closed. You can close this window.\n'
+SCRIPT
+  chmod +x "$script"
+
+  local verb="Added"
+  [ -e "$app" ] && verb="Updated"
+  mkdir -p "$app/Contents/MacOS"
+  cat > "$app/Contents/Info.plist.new" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Tidy</string>
+  <key>CFBundleDisplayName</key><string>Tidy</string>
+  <key>CFBundleIdentifier</key><string>$id</string>
+  <key>CFBundleExecutable</key><string>Tidy</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+  mv -f "$app/Contents/Info.plist.new" "$app/Contents/Info.plist"
+  cat > "$app/Contents/MacOS/Tidy.new" <<LAUNCH
+#!/bin/bash
+# Opens Terminal, which starts Tidy and opens its page in your web browser.
+exec open -a Terminal "$script"
+LAUNCH
+  chmod +x "$app/Contents/MacOS/Tidy.new"
+  mv -f "$app/Contents/MacOS/Tidy.new" "$app/Contents/MacOS/Tidy"
+  say "  $verb the Tidy app: $app"
+}
 
 # Prints the first Python that is 3.9 or newer.
 find_python() {
