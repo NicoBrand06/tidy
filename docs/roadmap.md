@@ -23,5 +23,6 @@ Each step ships something that runs and is tested before the next one starts. Te
 - Watch mode that files new downloads automatically
 - Scheduled runs
 - Stats about what was organized
-- Simple GUI
+- A signed Mac app with no Terminal window
+- Windows support
 - Remember corrections, so a file you moved by hand goes there automatically next time

@@ -1,41 +1,8 @@
 # Tidy
 
-**Cleans up a messy Downloads folder in about a minute, safely. It never deletes a file, and one command undoes everything.**
+**Tidy sorts a messy folder, like Downloads, into sensible subfolders. It shows you the plan first, never deletes a file, and undoes everything with one click.**
 
-> Built by Nico, a Cal Poly Industrial Technology student, as a portfolio project in product management and Python. v1 is complete, with 100+ automated tests.
-
-## Try it on a Mac (3 steps)
-
-1. Copy this line. On GitHub, use the copy button that appears on the right of the box:
-
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
-   ```
-
-2. Open Terminal: press **Cmd+Space**, type **Terminal**, press **Return**.
-3. Paste with **Cmd+V** and press **Return**. When it asks **Try Tidy now?**, type **y**.
-
-That's the only time you need Terminal. From then on, open Tidy like any other app: press **Cmd+Space**, type **Tidy**, press **Return**, or drag it from your Applications folder to the Dock. It opens in your web browser, where you pick a folder, check the plan, and press **Tidy up**. The first time, your Mac asks whether Terminal can access the folder: click **Allow**.
-
-Tidy needs Python 3.9 or newer, which most Macs already have. If yours doesn't, the installer tells you how to get it. Pasting the line again updates Tidy.
-
-## The problem
-
-My Downloads folder reached **145 loose files**. There were lecture PDFs, more than 10 versions of my resume, duplicate downloads, and about 1 GB of old installers. I sorted it by hand once, and it filled up again within weeks.
-
-The real cost isn't disk space. It's time and stress. Finding one file means scrolling through everything, and cleaning up feels risky because you might throw away something you still need. Because cleaning up feels risky, people put it off and the mess keeps growing.
-
-**Who it's for:** students, professionals, and anyone whose files end up scattered. They aren't developers, so cleaning up has to be fast and has to feel safe. [Full problem statement](PROBLEM.md)
-
-## How Tidy solves it
-
-Tidy turns cleaning up into something you can review before anything happens.
-
-1. **Pick a folder**: Downloads, Desktop, Documents, or a practice folder of fake files.
-2. **Tidy suggests a home for every file**, such as School, Career/Resumes, Images, or Spreadsheets. Exact duplicates are set aside for review.
-3. **Change anything that looks wrong** using the menu next to each file, or choose "Leave it where it is". Nothing has moved yet.
-4. **Press Tidy up.** Every move is written to a log as it happens.
-5. **Changed your mind?** Press **Undo** and every file goes back.
+> A product management portfolio project by Nico, a Cal Poly Industrial Technology student. This README is written like a product brief: problem, users, goals, decisions and trade-offs, scope, and how success will be measured. The code is Python, and 100+ automated tests back the safety rules.
 
 <p align="center">
 <img src="docs/images/web-pick.png" width="32%" alt="Tidy's first screen: colored folder buttons for Downloads, Desktop, Documents and a practice folder, and a Show me the plan button">
@@ -43,56 +10,128 @@ Tidy turns cleaning up into something you can review before anything happens.
 <img src="docs/images/web-done.png" width="32%" alt="After tidying: a check mark, All tidy, a count of files per folder, and an Undo button">
 </p>
 
-The page runs on your own Mac, not on the internet. A website on the internet can't move your files, so Tidy runs a small server on your computer that only your browser can reach, and protects it with a secret key. If you prefer Terminal, `tidy` does the same thing there with arrow-key menus.
+## Try it on a Mac
 
-## What Tidy promises
+1. Copy this line. On GitHub, the copy button is at the right of the box.
 
-These rules are built into the code, and tests check them:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/NicoBrand06/tidy/main/install.sh | bash
+   ```
 
-- **It never deletes.** There's no delete code in Tidy, and a test fails if anyone adds some. "Cleanup" means moving files to `_to_delete/` for you to review.
-- **It never overwrites.** If a file with the same name is already there, Tidy skips it and tells you.
-- **Every move is logged** as it happens, so `tidy undo` can reverse a run even if it was interrupted.
-- **Duplicates are exact copies only.** Tidy compares file contents, not names. `Resume_v2.docx` isn't a duplicate of `Resume.docx` unless every byte matches. The copy with the cleanest name stays where it is.
+2. Open Terminal: press **Cmd+Space**, type **Terminal**, and press **Return**.
+3. Paste with **Cmd+V** and press **Return**. When it asks **Open Tidy now?**, type **y**.
 
-## Key product decisions
+That's the only time you type anything into Terminal. From then on, open the **Tidy** app (Cmd+Space, then "Tidy"). It opens in your web browser. The first time you pick a folder, your Mac asks whether Terminal can access it: click **Allow**. You need Python 3.9 or newer, which most Macs already have.
 
-| Decision | Why |
-|---|---|
-| Preview first, and ask before moving | People won't trust a tool that moves their files without showing them first. |
-| Never delete; review in `_to_delete/` | Losing one important file costs more than the clutter Tidy saves. |
-| Suggest, then let people correct | Sorting rules will always guess wrong sometimes. A quick fix keeps people's trust; making them edit a rules file doesn't. |
-| A page in the browser, not Terminal | The people with the messiest folders (think: your mom) won't use a command line. Buttons and menus need no explaining. |
-| The page runs locally, not as a website | A public website can't move files on your computer. A local page reuses the same tested code and rules. |
-| Folder buttons, no typed paths | Typing a folder path is where non-developers make the most mistakes. |
-| One-line install plus a Mac app | Cloning a repo and setting up Python was where most people would give up. |
-| Command line first, then the page | It proved the core loop (plan, run, undo) with the least to build. The page came after, on top of the same tested code. |
+---
 
-Every decision, with the alternatives considered: [docs/decisions.md](docs/decisions.md)
+## 1. The problem
 
-## How I'll know it works
+Downloads folders fill up faster than anyone cleans them. Mine reached **145 loose files**: lecture PDFs, more than 10 versions of my resume, duplicate downloads, and about 1 GB of old installers. I sorted it by hand once, and it was full again within weeks.
 
-- **No more scrolling:** after a weekly run, about 20 loose files or fewer are left.
-- **Nothing lost:** every run ends with the same number of files, just in new places.
-- **Undo always works:** `tidy undo` restores every file, every time. Tests check this on generated fake folders.
-- **Easy to start:** a new user gets from the GitHub page to their first preview in under 2 minutes.
+Disk space isn't the real cost. Time and risk are. Finding one file means scrolling through everything. Cleaning up feels risky because you might throw away something you still need. So people put it off, and the mess keeps growing.
 
-## Scope
+**Problem statement:** people with cluttered folders avoid cleaning them up because doing it by hand is slow and feels unsafe. They need a way to organize a folder that's fast, that they can review before anything changes, and that they can always reverse. [Full problem statement](PROBLEM.md)
 
-| Shipped (v1) | Next |
-|---|---|
-| Browser page with buttons (and arrow-key menus in Terminal) | Remember corrections for next time |
-| Built-in sorting with no setup, plus custom rules | Watch mode: file new downloads automatically |
-| Preview, confirm, move; never overwrite | Scheduled weekly runs |
-| Move log and `tidy undo` | Stats ("you cleared 120 files") |
-| Duplicate detection by file contents | Windows support |
-| One-line installer and a clickable Mac app | |
+## 2. Who it's for
 
-## How it was built
+| User | What they need | What gets in their way |
+|---|---|---|
+| **Students** (me) | Lecture files, assignments and resumes in predictable places | Hundreds of downloads a semester, with no time to file them |
+| **Professionals** | Invoices, contracts and drafts they can find quickly | Many versions of the same file, so they're afraid to delete anything |
+| **Non-technical family members** (think: my mom) | A cleanup that "just works" with buttons | They won't use a command line, edit a settings file, or type a folder path |
 
-I built Tidy in small steps. Each step was planned, tested, and committed before the next one started: [roadmap](docs/roadmap.md), [step plans](docs/plans/). Tests always run on generated fake folders and never touch real files.
+> These users are working assumptions, based on my own folder and the people I know. Validating them is the next step (see [section 8](#8-open-questions-and-what-id-validate-next)).
+
+## 3. Goals and non-goals
+
+**Goals**
+- Get a messy folder down to a handful of loose files in one sitting.
+- Make the cleanup **feel safe**: show a preview, ask before moving, allow undo, and never delete.
+- Work for someone who has never opened Terminal.
+
+**Non-goals (on purpose)**
+- **Deleting files.** Tidy moves things to `_to_delete/` for a person to review. It never deletes anything itself.
+- **Cloud drives, email attachments, or sorting inside subfolders.** v1 only sorts the loose files at the top of a folder.
+- **AI that guesses what a file is.** Plain rules are predictable and easy to explain, and corrections take one click.
+
+## 4. How success will be measured
+
+These targets were set before building. **Results are still to be gathered.** I won't fill these in until real people have used Tidy.
+
+| Metric | Target | How it's measured | Result |
+|---|---|---|---|
+| Loose files left after a run | 20 or fewer (from ~145) | Count of top-level files before and after | _To measure_ |
+| Files lost, deleted or overwritten | 0, always | Built into the code; tests compare file counts before and after every run | Passing in tests; _real-world: to measure_ |
+| Undo restores everything | 100% of runs | Tests run → undo → compare; real users' undo logs | Passing in tests; _real-world: to measure_ |
+| Time from GitHub page to first preview | Under 2 minutes | Timed sessions with first-time users | _To measure_ |
+| A non-technical user finishes a cleanup without help | 3 out of 3 test users | Watch 3 people who don't code try it, without helping them | _To measure_ |
+| Plan suggestions they accept unchanged | 80% or more of files | Count the corrections per run | _To measure_ |
+
+## 5. The solution
+
+Tidy turns cleanup into something you can **review before it happens**.
+
+1. **Pick a folder**: Downloads, Desktop, Documents, or a practice folder of fake files.
+2. **See the plan.** Every file gets a suggested home, such as School, Career/Resumes, Images or Spreadsheets. Exact duplicates are set aside for review.
+3. **Fix anything wrong** with the menu next to each file, or choose "Leave it where it is". Nothing has moved yet.
+4. **Press Tidy up.** Every move is logged as it happens.
+5. **Changed your mind?** Press **Undo**.
+
+**Promises the code enforces (and tests check):**
+- **It never deletes.** There's no delete code in Tidy, and a test fails if anyone adds some.
+- **It never overwrites.** If a file with that name already exists, Tidy skips it and says so.
+- **Every move is logged.** Undo works even if a run was interrupted.
+- **Duplicates are flagged, not removed.** Only byte-for-byte identical files count as duplicates. `Resume_v2.docx` isn't a duplicate of `Resume.docx`. The copy with the cleanest name stays where it is.
+
+## 6. Key decisions and trade-offs
+
+| Decision | Alternative I didn't pick | Why | Trade-off I accepted |
+|---|---|---|---|
+| **Never delete. "Cleanup" means moving files to `_to_delete/`** | Delete obvious junk, like old installers | Losing one important file costs more than any clutter Tidy saves. Trust is the product. | The user still empties `_to_delete/` themselves |
+| **Flag duplicates; don't remove them** | Keep one copy and delete the rest | A wrongly flagged "duplicate" could be the only copy of something | Duplicates take an extra review step |
+| **Exact-content matching for duplicates** | Match by similar names, like "Resume (1)" | Name matching would flag different resume versions as copies | Near-duplicates (an edited copy) aren't caught |
+| **Preview, then confirm** | Sort automatically | People won't trust a tool that moves their files without showing them first | One extra click per run |
+| **Rules, not AI** | Use a model to guess categories | Rules are predictable, explainable, offline and free | Some guesses are wrong, so one-click corrections are needed |
+| **Built the command line first, then pivoted to a browser page** | Build a GUI from day one | The command line proved the core loop (plan, run, undo) with the least work. Then I realized the people with the messiest folders won't use Terminal. | Rebuilt the front end, though all the core code stayed |
+| **The page runs locally, not as a public website** | A website, which would need no install | A website can't move files on your computer. The browser-only option worked in Chrome alone and meant rewriting everything. | One-time install by pasting a line into Terminal |
+| **No paid Apple signing ($99/yr)** | A signed, notarized Mac app | Not worth paying for before users are validated | A small Terminal window stays open while Tidy runs, because that's what lets macOS ask for folder permission |
+| **Standard library first (one dependency, PyYAML)** | Frameworks for the UI or the server | Less to install, less to break, and easier to explain | More hand-written code |
+
+All 20+ decisions, with dates and alternatives: [docs/decisions.md](docs/decisions.md)
+
+## 7. Scope
+
+| v1: shipped | v2: next | Not planned |
+|---|---|---|
+| Browser page with buttons, plus arrow-key menus in Terminal | Remember corrections, so the same kind of file goes to the same place next time | Deleting files |
+| Built-in sorting with no setup, and optional custom rules | Watch mode that files new downloads automatically | Cloud drives |
+| Preview, then confirm before anything moves | Scheduled weekly runs | Sorting inside subfolders |
+| Never overwrites; skips and reports instead | Stats ("you cleared 120 files") | |
+| Move log and one-click Undo | A signed Mac app with no Terminal window | |
+| Duplicate detection by file contents | Windows support | |
+| One-line installer and a clickable Mac app | | |
+
+## 8. Open questions and what I'd validate next
+
+- [ ] **Do non-technical users finish without help?** Watch 3 people who don't code use Tidy on a practice folder. _Findings:_
+- [ ] **Are the built-in folders the right ones?** Count corrections per run. Which files get moved most? _Findings:_
+- [ ] **Does the Terminal window confuse people?** Ask after each session. _Findings:_
+- [ ] **Do people come back?** Is Tidy used again a week later without a reminder? _Findings:_
+- [ ] **Would people pay for a signed app** with no Terminal step? _Findings:_
+
+## 9. How it was built
+
+Tidy was built in 9 small steps. Each one was planned, tested, and committed before the next started. Two pivots came from testing:
+1. **Commands → guided Terminal menus.** I wanted it to be copy, paste, and answer a few questions, with no paths or flags to type.
+2. **Terminal → browser page**, for users like my mom. Then my first real Mac test found that macOS was silently blocking access to Downloads, which led to the Terminal-window launcher.
+
+For the step-by-step history, see the [roadmap](docs/roadmap.md), the [step plans](docs/plans/) and the [decision log](docs/decisions.md). Tests always run on generated fake folders and never touch real files.
+
+## Under the hood
 
 <details>
-<summary>Command reference and a full example run</summary>
+<summary>Command reference and a full example run (for Terminal users)</summary>
 
 | Command | What it does |
 |---|---|
